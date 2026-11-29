@@ -1,6 +1,6 @@
 /* ============ shortcut: a tile that runs any action (go to a page, play a radio station, call a script) ============ */
 kind({
-  id: 'shortcut', name: 'Shortcut', title: 'Shortcut', noEntity: true, icon: 'gesture-tap', square: c => c.size !== 'wide', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
+  id: 'shortcut', big: () => true, name: 'Shortcut', title: 'Shortcut', noEntity: true, icon: 'gesture-tap', square: c => c.size !== 'wide', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
   opts: [
     SIZE,
     TILE_VIEW, ...ICON_OPTS.filter(o => o.k !== 'show_name'),   /* shortcuts already have show_name */

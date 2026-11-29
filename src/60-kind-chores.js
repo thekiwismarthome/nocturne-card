@@ -15,7 +15,7 @@ function chStats(c) {
 const chRing = (pct, col) => { const R = 25, C = 2 * Math.PI * R; return `<svg class="chr" viewBox="0 0 58 58" aria-hidden="true"><circle cx="29" cy="29" r="${R}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="4"/><circle cx="29" cy="29" r="${R}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 29 29)" style="filter:drop-shadow(0 0 4px ${col})"/></svg>`; };
 
 kind({
-  id: 'chores', name: 'Chores', title: 'Chores', noEntity: true, noIcon: true, icon: 'broom', square: () => true, grid: { columns: 6, rows: 3 }, tap: { action: 'popup' }, hold: { action: 'none' },
+  id: 'chores', big: () => true, name: 'Chores', title: 'Chores', noEntity: true, noIcon: true, icon: 'broom', square: () => true, grid: { columns: 6, rows: 3 }, tap: { action: 'popup' }, hold: { action: 'none' },
   opts: [
     TILE_VIEW, ...ICON_OPTS,
     { k: 'person', l: 'KSH Family Hub only: person (their name in People & guests)', t: 'text' },

@@ -300,3 +300,31 @@ ha-icon { display: inline-flex; }
 /* a centred tile narrower than about 125px has no room for the slider or the second line */
 .tile.ctr { container-type: inline-size; }
 @container (max-width: 125px) { .tile.ctr .in .slw, .tile.ctr .in .nm span { display: none; } .tile.ctr .in { justify-content: center; padding-top: 0; } .tile.ctr .in .ic:not(.ring) { width: 48px; height: 48px; } }
+
+/* ===== large icon (icon_style: large) ===== */
+.nc.lg > .lgw, .bc.lg > .lgw { position: absolute; inset: 0; z-index: 1; border-radius: inherit; overflow: hidden; pointer-events: none; container-type: size; }
+.lg .lgw .lgi.lgi { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: calc(var(--ics) * 1cqmin); height: calc(var(--ics) * 1cqmin); max-width: none; max-height: none; margin: 0; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: none !important; box-shadow: none; color: var(--secondary-text-color); opacity: calc(1 - var(--ica) / 100); pointer-events: auto; }
+.lg .lgw .lgi ha-icon { --mdc-icon-size: calc(var(--ics) * 1cqmin) !important; }
+.lg .lgw .lgi.glow { color: color-mix(in srgb, var(--lc) 85%, #fff) !important; filter: drop-shadow(0 0 4cqmin color-mix(in srgb, var(--lc) 60%, transparent)); }
+.lg .lgw .lgi .icimg { width: 100%; height: 100%; }
+.icm.lg:not(.on) .lgw .lgi.lgi { color: var(--n-ok); }
+/* chores and level rings: the ring follows the size and the glyph sits inside it */
+.lg .lgw .ic.ring::before { display: none; }
+.lg .lgw .ic.ring .chr { inset: 0; width: 100%; height: 100%; }
+.lg .lgw .ic.ring ha-icon, .lg .lgw .disc.ringed ha-icon { --mdc-icon-size: calc(var(--ics) * .55cqmin) !important; }
+/* icon only: the ring holder is what scales, and the whole tile stays the button */
+.lg .lgw .disc.lgi { pointer-events: none; }
+.lg .lgw .disc.lgi .ic { width: 100%; height: 100%; background: none !important; box-shadow: none; color: inherit !important; }
+.nc.ico.lg { justify-content: flex-end; padding-bottom: 8px; }
+.nc.ico.lg > .lbl { z-index: 2; }
+.nc.ico.noname .lgw .lgi.lgi { top: 50%; }
+/* the text stays on top, the name drops to the bottom, and taps pass through to the icon or the tile */
+.lg > .in, .lg > .grid { pointer-events: none; }
+.lg > .in :is(button, input, a, [data-act], [data-svc], .tgw), .lg > .grid :is(button, input, a, [data-act], [data-svc], .nctog) { pointer-events: auto; }
+.lg .nm b, .lg .nm span, .lg > .grid > div[style*="grid-area:n"], .lg > .grid > div[style*="grid-area:l"], .lg .big, .lg > .lbl { text-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
+.tile.ctr.lg > .in { justify-content: flex-end; padding-top: 0; }
+.tile.ctr.lg > .in > .nm { margin-top: auto; } .tile.ctr.lg > .in > .slw { margin-top: 0; }
+.nc.lg > .in[style*="flex-direction:column"] { justify-content: flex-end !important; }
+.sx.lg .face .nm { margin-top: auto; } .sx.lg .face .slw { margin-top: 0; }
+.sx.cl.lg .face { justify-content: flex-end; } .sx.cl.lg .hd .nm { margin-top: 0; }
+.bc.lg > .grid { grid-template-rows: 1fr auto auto auto !important; }

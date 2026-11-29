@@ -160,7 +160,15 @@ const ICON_OPTS = [
   { k: 'tile_bg', l: 'Glass tile behind the icon', t: 'sw', d: true, when: isIcon },
 ];
 const LEVEL = { k: 'level_style', l: 'Show the level as', t: 'seg', o: [['none', 'Nothing'], ['ring', 'A ring'], ['fill', 'A fill']], d: 'none', when: isIcon };
-function kind(def) { def.opts = [...(def.opts || []), ...(def.square ? [{ ...SQUARE, when: def.square }] : []), CORNERS, ...(def.noImage ? [] : IMG_OPTS)]; def.defaults = Object.assign({}, ...(def.opts || []).map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), def.noImage ? {} : IMG_DEFAULTS); KINDS[def.id] = def; return def; }
+/* large icon: the small tiles can swap the icon in its circle for a big, see-through one behind the text. A kind opts in with big: cfg => true */
+const isBig = c => c.icon_style === 'large';
+const BIG_OPTS = [
+  { k: 'icon_style', l: 'Icon style', t: 'seg', o: [['circle', 'In a circle'], ['large', 'Large']], d: 'circle' },
+  { k: 'icon_scale', l: 'Large icon size, % of the tile', t: 'range', min: 30, max: 120, u: '%', d: 70, when: isBig },
+  { k: 'icon_transparency', l: 'Large icon transparency (0 = solid)', t: 'range', min: 0, max: 90, u: '%', d: 30, when: isBig },
+];
+const bigOpts = def => def.big ? BIG_OPTS.map(o => ({ ...o, when: c => c.size !== 'wide' && def.big(c) && (!o.when || o.when(c)) })) : [];
+function kind(def) { def.opts = [...(def.opts || []), ...bigOpts(def), ...(def.square ? [{ ...SQUARE, when: def.square }] : []), CORNERS, ...(def.noImage ? [] : IMG_OPTS)]; def.defaults = Object.assign({}, ...(def.opts || []).map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), def.noImage ? {} : IMG_DEFAULTS); KINDS[def.id] = def; return def; }
 
 /* ---------- the card ---------- */
 let SEQ = 0;
@@ -246,9 +254,22 @@ class NocturneCard extends HTMLElement {
     this.classList.toggle('sq', this._isSq());
     this.shadowRoot.innerHTML = `<style>${CSS}</style>${body}`;
     if (!this._bound) this._bind();
+    this._bigIcon();
     if (this.k.after) this.k.after(this, this.shadowRoot);
     this._corners();
     this._dirty = false;
+  }
+
+  /* icon_style: large. The tile's own icon moves into a layer behind the text, so its tap action, colour and animation come with it */
+  _bigIcon() {
+    const k = this.k, o = this.o; if (!k.big || o.icon_style !== 'large' || o.size === 'wide' || !k.big(o)) return;
+    const el = this.shadowRoot.querySelector('.nc,.bc'); if (!el) return;
+    const ic = el.querySelector(':scope > .disc, :scope > .in .ic, :scope > .face .ic, :scope > .grid > .imgcell'); if (!ic) return;
+    const inner = ic.classList.contains('disc') ? ic.querySelector('.ic') : ic, wrap = document.createElement('div');
+    wrap.className = 'lgw';
+    wrap.style.cssText = `--ics:${clamp(+o.icon_scale || 70, 30, 120)};--ica:${clamp(+o.icon_transparency || 0, 0, 90)}`;
+    ic.classList.add('lgi'); if (inner.classList.contains('lit') && (el.classList.contains('on') || el.classList.contains('sc'))) ic.classList.add('glow');
+    el.classList.add('lg'); wrap.appendChild(ic); el.insertBefore(wrap, el.querySelector(':scope > .in, :scope > .face, :scope > .grid, :scope > .lbl'));
   }
 
   /* ---- interaction ---- */

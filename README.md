@@ -142,6 +142,18 @@ switch_style: none       # no toggle: tapping the tile already switches it
 
 For more than 4 tiles per row, put them in a grid card with `columns: 5`.
 
+### Large icon
+
+For small tiles that need to be read from across the room. The icon in its circle is replaced by a big, see-through one behind the text. It works on light, switch, fan, cover, sensor, shortcut, intercom, chores, compact climate, lock, vacuum, vehicle and smoke alarm tiles (not on wide tiles).
+
+```yaml
+icon_style: large        # circle (default) | large
+icon_scale: 70           # % of the tile's shorter side, 30 to 120
+icon_transparency: 30    # 0 is solid, 90 is barely there
+```
+
+The icon keeps its colour and tap action, and the name moves to the bottom of the tile. The battery ring around the vacuum and vehicle icons is not drawn in this style.
+
 ### Person card
 
 ```yaml

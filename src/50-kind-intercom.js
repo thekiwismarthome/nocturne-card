@@ -52,7 +52,7 @@ function icRows(c, m) {
 const icDraw = c => { if (c._pop && c._pop.host.isConnected && c._pop.kind === 'intercom') c._pop.body.innerHTML = `<div class="iclist">${icRows(c, icModel(c))}</div>`; };
 
 kind({
-  id: 'intercom', name: 'Intercom', title: 'Intercom', noEntity: true, noIcon: true, icon: 'phone', grid: { columns: 6, rows: 3 }, tap: { action: 'popup' }, hold: { action: 'none' },
+  id: 'intercom', big: c => c.variant !== 'list', name: 'Intercom', title: 'Intercom', noEntity: true, noIcon: true, icon: 'phone', grid: { columns: 6, rows: 3 }, tap: { action: 'popup' }, hold: { action: 'none' },
   square: c => c.variant !== 'list',
   opts: [
     { k: 'my_device', l: 'Kiosk Satellite only: this screen (the name its intercom sensor shows, for example Ella’s Assistant)', t: 'text' },
