@@ -328,3 +328,7 @@ ha-icon { display: inline-flex; }
 .sx.lg .face .nm { margin-top: auto; } .sx.lg .face .slw { margin-top: 0; }
 .sx.cl.lg .face { justify-content: flex-end; } .sx.cl.lg .hd .nm { margin-top: 0; }
 .bc.lg > .grid { grid-template-rows: 1fr auto auto auto !important; }
+
+/* show_name: false. With nothing else under it, a large icon sits in the middle */
+.noname .nm b, .bc.noname > .grid > div[style*="grid-area:n"] { display: none !important; }
+.nc.lg.noname:not(:has(.nm span, .slw, .bot, .big, .sw)) > .lgw > .lgi.lgi, .bc.lg.noname:not(:has(.f-ctl, .grid > div[style*="grid-area:l"])) > .lgw > .lgi.lgi { top: 50%; }

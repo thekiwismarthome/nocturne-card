@@ -136,7 +136,7 @@ switch_style: none       # no toggle: tapping the tile already switches it
 | `tile_view: centre` | Icon and name centred, with the slider underneath. A tile narrower than about 125px drops the slider and the second line. |
 | `tile_view: icon` | A big icon and the name. The whole tile is the button. Suits 4 or 5 tiles per row. |
 | `level_style` | Icon only, light and fan: show the brightness or speed as a `ring`, a `fill` or `none`. |
-| `show_name` | Icon only: `false` hides the name. |
+| `show_name` | `false` hides the name. Works in every layout, and on the other small icon tiles too (cover, sensor, compact climate, lock, vacuum, vehicle, smoke alarms). |
 | `tile_bg` | Icon only: `false` removes the glass tile and leaves the icon. |
 | `switch_style: none` | Light, switch and fan: no toggle on a standard or centred tile. |
 
@@ -152,7 +152,7 @@ icon_scale: 70           # % of the tile's shorter side, 30 to 120
 icon_transparency: 30    # 0 is solid, 90 is barely there
 ```
 
-The icon keeps its colour and tap action, and the name moves to the bottom of the tile. The battery ring around the vacuum and vehicle icons is not drawn in this style.
+The icon keeps its colour and tap action, and the name moves to the bottom of the tile. Add `show_name: false` to hide the name. The battery ring around the vacuum and vehicle icons is not drawn in this style.
 
 ### Person card
 

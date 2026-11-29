@@ -156,7 +156,6 @@ const CORNERS = { k: 'corners', l: 'Corner roundness, % of the tile (untouched: 
 const TILE_VIEW = { k: 'tile_view', l: 'Tile layout', t: 'seg', o: [['standard', 'Standard'], ['centre', 'Centred'], ['icon', 'Icon only']], d: 'standard' };
 const isIcon = c => c.tile_view === 'icon';
 const ICON_OPTS = [
-  { k: 'show_name', l: 'Show the name', t: 'sw', d: true, when: isIcon },
   { k: 'tile_bg', l: 'Glass tile behind the icon', t: 'sw', d: true, when: isIcon },
 ];
 const LEVEL = { k: 'level_style', l: 'Show the level as', t: 'seg', o: [['none', 'Nothing'], ['ring', 'A ring'], ['fill', 'A fill']], d: 'none', when: isIcon };
@@ -168,7 +167,10 @@ const BIG_OPTS = [
   { k: 'icon_transparency', l: 'Large icon transparency (0 = solid)', t: 'range', min: 0, max: 90, u: '%', d: 30, when: isBig },
 ];
 const bigOpts = def => def.big ? BIG_OPTS.map(o => ({ ...o, when: c => c.size !== 'wide' && def.big(c) && (!o.when || o.when(c)) })) : [];
-function kind(def) { def.opts = [...(def.opts || []), ...bigOpts(def), ...(def.square ? [{ ...SQUARE, when: def.square }] : []), CORNERS, ...(def.noImage ? [] : IMG_OPTS)]; def.defaults = Object.assign({}, ...(def.opts || []).map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), def.noImage ? {} : IMG_DEFAULTS); KINDS[def.id] = def; return def; }
+/* the same tiles can hide their name, in any layout */
+const NAME_OPT = { k: 'show_name', l: 'Show the name', t: 'sw', d: true };
+const nameOpt = def => def.big && !(def.opts || []).some(o => o.k === 'show_name') ? [{ ...NAME_OPT, when: def.big }] : [];
+function kind(def) { def.opts = [...(def.opts || []), ...nameOpt(def), ...bigOpts(def), ...(def.square ? [{ ...SQUARE, when: def.square }] : []), CORNERS, ...(def.noImage ? [] : IMG_OPTS)]; def.defaults = Object.assign({}, ...(def.opts || []).map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), def.noImage ? {} : IMG_DEFAULTS); KINDS[def.id] = def; return def; }
 
 /* ---------- the card ---------- */
 let SEQ = 0;
@@ -254,6 +256,7 @@ class NocturneCard extends HTMLElement {
     this.classList.toggle('sq', this._isSq());
     this.shadowRoot.innerHTML = `<style>${CSS}</style>${body}`;
     if (!this._bound) this._bind();
+    if (this.k.big && this.o.show_name === false) { const el = this.shadowRoot.querySelector('.nc,.bc'); if (el) el.classList.add('noname'); }
     this._bigIcon();
     if (this.k.after) this.k.after(this, this.shadowRoot);
     this._corners();

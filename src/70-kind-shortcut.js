@@ -3,7 +3,7 @@ kind({
   id: 'shortcut', big: () => true, name: 'Shortcut', title: 'Shortcut', noEntity: true, icon: 'gesture-tap', square: c => c.size !== 'wide', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
   opts: [
     SIZE,
-    TILE_VIEW, ...ICON_OPTS.filter(o => o.k !== 'show_name'),   /* shortcuts already have show_name */
+    TILE_VIEW, ...ICON_OPTS,
     { k: 'sub', l: 'Second line (optional)', t: 'text' },
     { k: 'accent', l: 'Accent colour', t: 'seg', o: [['accent', 'Accent'], ['water', 'Water'], ['air', 'Air'], ['warm', 'Warm'], ['good', 'Green']], d: 'accent' },
     { k: 'show_icon', l: 'Show the icon', t: 'sw', d: true },
