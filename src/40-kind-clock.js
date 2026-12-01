@@ -107,27 +107,28 @@ function clkTick(c) {
   }
 }
 
+const isDial = c => c.variant === 'analog' && c.size !== 'slim';
 kind({
   id: 'clock', name: 'Clock', domains: null, noEntity: true, noIcon: true, icon: 'clock-outline', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
   square: c => c.size !== 'wide' && c.size !== 'slim',
   opts: [
-    { k: 'variant', l: 'Clock face', t: 'seg', o: [['digital', 'Digital'], ['analog', 'Analogue']], d: 'digital' },
+    { k: 'variant', l: 'Clock face', t: 'seg', o: [['digital', 'Digital'], ['analog', 'Analogue']], d: 'digital', when: c => c.size !== 'slim' },
     { ...SIZE, o: [...SIZE.o, ['slim', 'Slim bar']] },
     { k: 'tile_width', l: 'Size: width out of 12 (4 puts three across, 6 two)', t: 'range', min: 2, max: 12, d: 4, when: c => !c.size || c.size === 'small' },
-    { k: 'timezone', l: 'Time zone, for example Pacific/Auckland (empty uses yours)', t: 'text' },
+    { k: 'timezone', l: 'Time zone (empty uses yours)', t: 'text', pick: () => (Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : []).map(z => ({ value: z, label: z.replace(/_/g, ' ') })) },
     { k: 'hour_format', l: 'Hours', t: 'seg', o: [['auto', 'From your profile'], ['12', '12 hour'], ['24', '24 hour']], d: 'auto' },
     { k: 'show_seconds', l: 'Seconds', t: 'sw', d: true },
     { k: 'show_date', l: 'Date', t: 'sw', d: true },
-    { k: 'blink', l: 'Blinking colon', t: 'sw', d: true, when: c => c.variant !== 'analog' },
-    { k: 'markers', l: 'Dial markers', t: 'seg', o: [['ticks', 'Ticks'], ['numbers', 'Numbers'], ['dots', 'Dots']], d: 'ticks', when: c => c.variant === 'analog' },
-    { k: 'smooth', l: 'Sweeping second hand', t: 'sw', d: false, when: c => c.variant === 'analog' },
-    { k: 'ring', l: 'Seconds ring around the dial', t: 'sw', d: true, when: c => c.variant === 'analog' },
+    { k: 'blink', l: 'Blinking colon', t: 'sw', d: true, when: c => c.size === 'slim' || c.variant !== 'analog' },
+    { k: 'markers', l: 'Dial markers', t: 'seg', o: [['ticks', 'Ticks'], ['numbers', 'Numbers'], ['dots', 'Dots']], d: 'ticks', when: isDial },
+    { k: 'smooth', l: 'Sweeping second hand', t: 'sw', d: false, when: c => isDial(c) && !!c.show_seconds },
+    { k: 'ring', l: 'Seconds ring around the dial', t: 'sw', d: true, when: isDial },
     { k: 'tint', l: 'Warm by day and cool at night (follows sun.sun)', t: 'sw', d: true },
     { k: 'weather_entity', l: 'Weather: show the current icon and temperature', t: 'entity', domains: ['weather'] },
     { k: 'weather_position', l: 'Weather position', t: 'seg', o: [['below', 'Below'], ['left', 'Left'], ['right', 'Right']], d: 'right', when: c => !!c.weather_entity },
     { k: 'weather_layout', l: 'Weather icon and temperature', t: 'seg', o: [['row', 'Side by side'], ['stacked', 'Stacked']], d: 'row', when: c => !!c.weather_entity && c.size === 'slim' },
-    { k: 'alarm_entity', l: 'Next alarm (a sensor whose state is a date and time)', t: 'entity', domains: ['sensor'] },
-    { k: 'timer_entity', l: 'Timer to count down', t: 'entity', domains: ['timer'] },
+    { k: 'alarm_entity', l: 'Next alarm (a sensor whose state is a date and time)', t: 'entity', domains: ['sensor'], when: c => c.size !== 'slim', rel: { domain: 'sensor', classes: ['timestamp'], match: /alarm/i } },
+    { k: 'timer_entity', l: 'Timer to count down', t: 'entity', domains: ['timer'], when: c => c.size !== 'slim' },
   ],
   extraIds: () => ['sun.sun'],
   gridFor: c => ({ columns: clamp(Math.round(+c.o.tile_width) || 4, 2, 12), rows: 3 }),
@@ -152,7 +153,7 @@ kind({
     const o = c.o, wide = o.size === 'wide', analog = o.variant === 'analog', F = clkFmt(c), chips = [];
     const wx = o.weather_entity ? `<div class="wxc" data-wx data-act="more-info" data-e="${esc(o.weather_entity)}" role="button" tabindex="0" hidden></div>` : '';
     const hw = wx ? `hw cw-${['below', 'left'].includes(o.weather_position) ? o.weather_position : 'right'}` : '';
-    if (o.size === 'slim') return `<div class="nc clk wide slim ${o.tint ? 'tint' : ''} ${hw} ${wx && o.weather_layout === 'row' ? 'cw-row' : ''}"><div class="tm" data-tm></div><div class="dt" data-dt></div>${wx}</div>`;
+    if (o.size === 'slim') return `<div class="nc clk wide slim ${o.tint ? 'tint' : ''} ${hw} ${wx && o.weather_layout === 'row' ? 'cw-row' : ''}"><div class="tm" data-tm></div>${o.show_date ? '<div class="dt" data-dt></div>' : ''}${wx}</div>`;
     if (o.alarm_entity) chips.push(`<span class="pchip" hidden>${icn('alarm', 15)}<b data-al></b></span>`);
     if (o.timer_entity) chips.push(`<span class="pchip" hidden>${icn('timer-sand', 15)}<b data-tmr></b></span>`);
     const zone = o.timezone ? `<span class="tz">${esc(F.bad ? 'Unknown time zone' : F.abbr(new Date()))}</span>` : '';

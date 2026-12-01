@@ -10,7 +10,7 @@ const lightInfo = (c, id) => {
 };
 kind({
   id: 'light', big: c => c.variant !== 'wheel', square: c => c.variant !== 'wheel', name: 'Light', domains: ['light'], icon: 'lightbulb', grid: { columns: 6, rows: 3 }, tap: { action: 'toggle' }, hold: { action: 'popup' },
-  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['tile', 'Tile'], ['wheel', 'Colour wheel card']], d: 'tile' }, { k: 'layout', l: 'Wheel card shape', t: 'seg', o: [['tall', 'Tall'], ['wide', 'Wide']], d: 'tall' }, SIZE, { ...TILE_VIEW, when: c => c.variant !== 'wheel' }, { ...LEVEL, when: c => c.variant !== 'wheel' && isIcon(c) }, ...ICON_OPTS.map(o => ({ ...o, when: c => c.variant !== 'wheel' && isIcon(c) })), { k: 'show_slider', l: 'Brightness slider on the card', t: 'sw', d: true }, SHOW_STATE, ...SWITCH_OPTS],
+  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['tile', 'Tile'], ['wheel', 'Colour wheel card']], d: 'tile' }, { k: 'layout', l: 'Wheel card shape', t: 'seg', o: [['tall', 'Tall'], ['wide', 'Wide']], d: 'tall', when: c => c.variant === 'wheel' }, { ...SIZE, when: c => c.variant !== 'wheel' }, { ...TILE_VIEW, when: c => c.variant !== 'wheel' && isSmall(c) }, { ...LEVEL, when: (c, h) => c.variant !== 'wheel' && isIcon(c) && canDim(c, h) }, ...ICON_OPTS.map(o => ({ ...o, when: c => c.variant !== 'wheel' && o.when(c) })), { k: 'show_slider', l: 'Brightness slider on the card', t: 'sw', d: true, when: (c, h) => (c.variant === 'wheel' || !isIcon(c)) && canDim(c, h) }, SHOW_STATE, ...SWITCH_OPTS],
   tapFor: c => c.o.variant === 'wheel' ? { action: 'none' } : { action: 'toggle' },
   holdFor: c => c.o.variant === 'wheel' ? { action: 'more-info' } : { action: 'popup' },
   gridFor: c => { if (c.o.variant !== 'wheel') return { columns: 6, rows: 3 }; const i = lightInfo(c, c.e), wide = c.o.layout === 'wide'; return wide ? { columns: 'full', rows: i.caps === 'color' ? 5 : 3 } : { columns: 12, rows: i.caps === 'color' ? 7 : i.caps === 'dim' ? 3 : 2 }; },
@@ -97,7 +97,7 @@ kind({
 /* ----- fan ----- */
 kind({
   id: 'fan', big: () => true, square: () => true, name: 'Fan', domains: ['fan'], icon: 'fan', grid: { columns: 6, rows: 3 }, tap: { action: 'toggle' }, hold: { action: 'more-info' },
-  opts: [SIZE, { k: 'accent', l: 'Accent colour', t: 'seg', o: [['air', 'Air'], ['water', 'Water'], ['accent', 'Accent']], d: 'air' }, { k: 'steps', l: 'Speed control', t: 'seg', o: [['smooth', 'Smooth %'], ['3', '3 steps'], ['off', 'Hidden']], d: 'smooth' }, TILE_VIEW, LEVEL, ...ICON_OPTS, SHOW_STATE, ...SWITCH_OPTS],
+  opts: [SIZE, { k: 'accent', l: 'Accent colour', t: 'seg', o: [['air', 'Air'], ['water', 'Water'], ['accent', 'Accent']], d: 'air' }, { k: 'steps', l: 'Speed control', t: 'seg', o: [['smooth', 'Smooth %'], ['3', '3 steps'], ['off', 'Hidden']], d: 'smooth', when: (c, h) => !isIcon(c) && canSpeed(c, h) }, TILE_VIEW, { ...LEVEL, when: (c, h) => isIcon(c) && canSpeed(c, h) }, ...ICON_OPTS, SHOW_STATE, ...SWITCH_OPTS],
   after: sxAfter,
   render(c) {
     const on = c.st(c.e) === 'on', o = c.o, pc = num(c.at(c.e, 'percentage')) ?? (on ? 100 : 0), sp = o.steps === '3' ? (Math.round(pc / 33) * 33 || 33) : Math.max(1, pc);
@@ -109,7 +109,7 @@ kind({
 /* ----- cover ----- */
 kind({
   id: 'cover', big: () => true, square: () => true, name: 'Cover', domains: ['cover'], icon: 'garage', grid: { columns: 6, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
-  opts: [SIZE, { k: 'slider', l: 'Position slider (if the device supports it)', t: 'sw', d: true }],
+  opts: [SIZE, { k: 'slider', l: 'Position slider', t: 'sw', d: true, when: canPosition }],
   toggle: (c, id) => c.call('cover', 'toggle', { entity_id: id }),
   render(c) {
     const o = c.o, s = c.st(c.e), pos = num(c.at(c.e, 'current_position')), feat = num(c.at(c.e, 'supported_features')) || 0, wide = o.size === 'wide', open = s !== 'closed';
@@ -122,9 +122,10 @@ kind({
 });
 
 /* ----- sensor ----- */
+const isTempView = (c, h) => c.variant === 'temp' || (c.variant !== 'value' && (!attrsOf(c, h) || attrsOf(c, h).device_class === 'temperature'));
 kind({
   id: 'sensor', big: () => true, square: () => true, name: 'Sensor', domains: ['sensor', 'binary_sensor', 'input_number', 'number'], icon: 'thermometer', grid: { columns: 6, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
-  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['auto', 'Auto'], ['temp', 'Temperature'], ['value', 'Plain value']], d: 'auto' }, { k: 'secondary_entity', l: 'Secondary entity (e.g. humidity)', t: 'entity', domains: ['sensor'] }, { k: 'bar', l: 'Show bar for the secondary value', t: 'sw', d: true }],
+  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['auto', 'Auto'], ['temp', 'Temperature'], ['value', 'Plain value']], d: 'auto' }, { k: 'secondary_entity', l: 'Secondary entity (e.g. humidity)', t: 'entity', domains: ['sensor'], when: isTempView, rel: { domain: 'sensor', classes: ['humidity'], auto: true } }, { k: 'bar', l: 'Show bar for the secondary value', t: 'sw', d: true, when: (c, h) => isTempView(c, h) && !!c.secondary_entity }],
   extraIds: c => [c.cfg.secondary_entity],
   render(c) {
     const o = c.o, s = c.S(c.e), a = (s && s.attributes) || {}, dc = a.device_class; let v = o.variant; if (v === 'auto') v = dc === 'temperature' ? 'temp' : 'value';
@@ -137,7 +138,7 @@ kind({
 
 /* ----- camera ----- */
 kind({
-  id: 'camera', name: 'Camera', domains: ['camera'], icon: 'cctv', grid: { columns: 12, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' }, noImage: true,
+  id: 'camera', noClear: true, name: 'Camera', domains: ['camera'], icon: 'cctv', grid: { columns: 12, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' }, noImage: true,
   opts: [{ k: 'aspect', l: 'Shape', t: 'seg', o: [['wide', '16:9'], ['sq', 'Square'], ['tall', '4:3']], d: 'wide' }, { k: 'show_name', l: 'Show name', t: 'sw', d: true }, { k: 'live', l: 'Live badge', t: 'sw', d: true }],
   gridFor: c => ({ columns: c.o.aspect === 'sq' ? 6 : 12, rows: c.o.aspect === 'sq' ? 3 : c.o.aspect === 'tall' ? 4 : 3 }),
   sig: c => Math.floor(Date.now() / 10000),

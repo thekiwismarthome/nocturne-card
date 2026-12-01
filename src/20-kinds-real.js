@@ -3,7 +3,7 @@ const CLIMATE_RGB = { heat: '255,110,60', cool: '50,165,255', dry: '40,210,160',
 const rndBtn = (icon, onclick, color) => `<button class="ncround" aria-label="${icon}" style="${color ? 'color:' + color : ''}" onclick="${onclick}">${icn(icon, 19)}</button>`;
 kind({
   id: 'climate', big: c => c.variant === 'compact', square: c => c.variant === 'compact', name: 'Climate', domains: ['climate'], icon: 'thermostat', grid: { columns: 12, rows: 5 }, tap: { action: 'none' }, hold: { action: 'more-info' },
-  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['dial', 'Dial'], ['compact', 'Compact']], d: 'dial' }, { k: 'side', l: 'Mode, fan, indoor and humidity column', t: 'sw', d: true }, { k: 'dial_size', l: 'Dial size', t: 'range', min: 140, max: 210, u: 'px', d: 210 }, { k: 'step', l: 'Temperature step', t: 'seg', o: [['0.5', '0.5°'], ['1', '1°']], d: '1' }, ...switchOpts(c => c.variant === 'compact')],
+  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['dial', 'Dial'], ['compact', 'Compact']], d: 'dial' }, { k: 'side', l: 'Mode, fan, indoor and humidity column', t: 'sw', d: true, when: c => c.variant !== 'compact' }, { k: 'dial_size', l: 'Dial size', t: 'range', min: 140, max: 210, u: 'px', d: 210, when: c => c.variant !== 'compact' }, { k: 'step', l: 'Temperature step', t: 'seg', o: [['0.5', '0.5°'], ['1', '1°']], d: '1', when: c => c.variant !== 'compact' }, ...switchOpts(c => c.variant === 'compact')],
   after(c, root) { sxAfter(c, root); },
   gridFor: c => c.o.variant === 'compact' ? { columns: 6, rows: 3 } : { columns: 12, rows: 5 },
   render(c) {
@@ -46,24 +46,29 @@ function resolvePlayer(c) {
   const pin = list.includes(o.pinned_player) ? o.pinned_player : (list.includes(c.e) ? c.e : list[0]);
   return { id: pin, why: 'pinned' };
 }
+/* the full player is the music card's own screen, so most of this card's options do not reach it */
+const mediaFull = c => c.variant === 'full' && !!customElements.get('nocturne-music-card');
+const mediaRow = c => !mediaFull(c) && !!(c.shortcuts || []).length;
+const classicView = c => (c.media_view || 'classic') === 'classic';
+const manyPlayers = c => [].concat(c.players || []).length > 0;
 kind({
-  id: 'media', name: 'Media player', domains: ['media_player'], icon: 'speaker', grid: { columns: 12, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
-  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['compact', 'Compact tile'], ['full', 'Full player']], d: 'compact' }, { k: 'volume', l: 'Volume slider', t: 'sw', d: true }, { k: 'power', l: 'Power switch', t: 'seg', o: [['auto', 'If the player can'], ['show', 'Show'], ['hide', 'Hide']], d: 'auto' }, { k: 'shuffle', l: 'Shuffle and repeat buttons', t: 'sw', d: true }, { k: 'spin', l: 'Rotate the artwork while playing (tile button and full player)', t: 'sw', d: true },
-    { k: 'icon_artwork', l: 'Show the artwork in the top-left button', t: 'sw', d: false },
-    { k: 'media_view', l: 'Compact tile style', t: 'seg', o: [['classic', 'Classic'], ['slim', 'Slim'], ['big', 'Big artwork']], d: 'classic', when: c => c.variant !== 'full' },
-    { k: 'shortcuts', l: 'Shortcuts (albums, playlists, stations; needs Music Assistant)', t: 'list', when: c => c.variant !== 'full', fields: {
+  id: 'media', noImageIf: mediaFull, clearIf: c => !mediaFull(c), name: 'Media player', domains: ['media_player'], icon: 'speaker', grid: { columns: 12, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
+  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['compact', 'Compact tile'], ['full', 'Full player']], d: 'compact' }, { k: 'volume', l: 'Volume slider', t: 'sw', d: true }, { k: 'power', l: 'Power switch', t: 'seg', o: [['auto', 'If the player can'], ['show', 'Show'], ['hide', 'Hide']], d: 'auto', when: c => !mediaFull(c) }, { k: 'shuffle', l: 'Shuffle and repeat buttons', t: 'sw', d: true }, { k: 'spin', l: 'Rotate the artwork while playing', t: 'sw', d: true, when: c => mediaFull(c) || c.media_view === 'slim' || (classicView(c) && !!c.icon_artwork) },
+    { k: 'icon_artwork', l: 'Show the artwork in the top-left button', t: 'sw', d: false, when: c => !mediaFull(c) && classicView(c) },
+    { k: 'media_view', l: 'Compact tile style', t: 'seg', o: [['classic', 'Classic'], ['slim', 'Slim'], ['big', 'Big artwork']], d: 'classic', when: c => !mediaFull(c) },
+    { k: 'shortcuts', l: 'Shortcuts (albums, playlists, stations; needs Music Assistant)', t: 'list', when: c => !mediaFull(c), fields: {
       name: { label: 'Name', required: true, selector: { text: {} } },
       media_type: { label: 'Type', selector: { select: { mode: 'dropdown', options: ['playlist', 'album', 'radio', 'artist', 'track'] } } },
       media_id: { label: 'What to play (name or URI; empty uses the name)', selector: { text: {} } },
       image: { label: 'Picture URL', selector: { text: {} } },
       icon: { label: 'Icon, when there is no picture', selector: { icon: {} } } } },
-    { k: 'shortcut_style', l: 'Shortcut style', t: 'seg', o: [['art', 'Artwork'], ['names', 'Artwork and names'], ['pill', 'Name pills']], d: 'art', when: c => c.variant !== 'full' },
-    { k: 'shortcut_columns', l: 'Shortcuts per row', t: 'range', min: 4, max: 9, d: 5, when: c => c.variant !== 'full' && c.shortcut_style !== 'pill' },
-    { k: 'shortcut_wrap', l: 'Extra shortcuts go on a second row (off: swipe sideways)', t: 'sw', d: false, when: c => c.variant !== 'full' && c.shortcut_style !== 'pill' },
-    { k: 'shortcut_gap', l: 'Space between shortcuts', t: 'range', min: 0, max: 16, u: 'px', d: 8, when: c => c.variant !== 'full' },
+    { k: 'shortcut_style', l: 'Shortcut style', t: 'seg', o: [['art', 'Artwork'], ['names', 'Artwork and names'], ['pill', 'Name pills']], d: 'art', when: mediaRow },
+    { k: 'shortcut_columns', l: 'Shortcuts per row', t: 'range', min: 4, max: 9, d: 5, when: c => mediaRow(c) && c.shortcut_style !== 'pill' },
+    { k: 'shortcut_wrap', l: 'Extra shortcuts go on a second row (off: swipe sideways)', t: 'sw', d: false, when: c => mediaRow(c) && c.shortcut_style !== 'pill' },
+    { k: 'shortcut_gap', l: 'Space between shortcuts', t: 'range', min: 0, max: 16, u: 'px', d: 8, when: mediaRow },
     { k: 'artwork', l: 'Artwork as background', t: 'seg', o: [['off', 'Off'], ['sharp', 'Sharp'], ['soft', 'Soft'], ['blurred', 'Blurred']], d: 'off' },
-    { k: 'players', l: 'Players this card can offer', t: 'entity', domains: ['media_player'], multi: true }, { k: 'pinned_player', l: 'Pinned player', t: 'entity', domains: ['media_player'] },
-    { k: 'start', l: 'Start on', t: 'seg', o: [['local', 'This device'], ['pinned', 'Pinned player'], ['last', 'Last used']], d: 'local' }],
+    { k: 'players', l: 'Players this card can offer', t: 'entity', domains: ['media_player'], multi: true }, { k: 'pinned_player', l: 'Pinned player', t: 'entity', domains: ['media_player'], when: manyPlayers, include: c => [].concat(c.players || []) },
+    { k: 'start', l: 'Start on', t: 'seg', o: [['local', 'This device'], ['pinned', 'Pinned player'], ['last', 'Last used']], d: 'local', when: manyPlayers }],
   gridFor: c => c.o.variant === 'full' && customElements.get('nocturne-music-card') ? { columns: 12, rows: 11 } : { columns: 12, rows: 3 },
   autoRows: o => o.variant !== 'full' && !!((o.shortcuts || []).length || (o.media_view && o.media_view !== 'classic')),
   extraIds: c => (c.o.players || []).concat(c.o.pinned_player),
@@ -99,7 +104,7 @@ kind({
       const text = `<div class="mtx"><b>${title}</b><span>${who}</span></div>`;
       return `<div class="bc w auto mv ${view}">${artLayer(c, id)}<div class="mbody">${view === 'big'
         ? `<div class="mrow">${cover}<div class="minfo">${text}${trans}</div></div>${volRow}`
-        : `<div class="mrow">${cover}${text}${trans}</div>${o.volume ? volRow : ''}`}${chips}</div></div>`;
+        : `<div class="mrow">${cover}${text}${trans}</div>${volRow}`}${chips}</div></div>`;
     }
     const html = bcard(c, { name, icon: c.cfg.icon || a.icon || c.k.icon, iconHtml: art, iconColor: play ? 'var(--accent-color)' : undefined, label, tog: power ? tgl(on, 'toggle', id) : '', rows: 3, wide: true, image: undefined, cls: chips ? 'auto' : '', areas: power ? "'i tr tog' 'n n n' 'l l l' 'ctl ctl ctl'" : "'i tr' 'n n' 'l l' 'ctl ctl'", cols: power ? 'auto 1fr auto' : 'auto 1fr',
       fields: { tr: `<div style="display:flex;gap:${power ? 6 : 10}px">${T('media_previous_track', 'skip-previous')}${T('media_play_pause', play ? 'pause' : 'play', 'var(--accent-color)')}${T('media_next_track', 'skip-next')}</div>` }, fieldCss: { tr: `justify-self:${power ? 'center' : 'end'};align-self:center;` },
@@ -122,8 +127,8 @@ kind({
 const chip = (ic, lab, col, id) => `<button class="ncchip" ${id ? `data-act="more-info" data-e="${esc(id)}"` : ''}><span class="c" style="color:${col}">${icn(ic, 17)}</span><span class="cl">${esc(lab)}</span></button>`;
 kind({
   id: 'alarm', name: 'Alarm panel', domains: ['alarm_control_panel'], icon: 'shield-check-outline', grid: { columns: 12, rows: 4 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
-  opts: [{ k: 'lock_entity', l: 'Lock chip', t: 'entity', domains: ['lock'] }, { k: 'door_entity', l: 'Door chip', t: 'entity', domains: ['binary_sensor'] }, { k: 'presence_entity', l: 'Presence chip', t: 'entity', domains: ['binary_sensor'] }, { k: 'camera_entity', l: 'Camera chip', t: 'entity', domains: ['camera'] }, { k: 'presence_label', l: 'Presence chip label', t: 'text' }, { k: 'camera_label', l: 'Camera chip label', t: 'text' },
-    { k: 'arm', l: 'Arm / disarm buttons', t: 'sw', d: false }, { k: 'code', l: 'Alarm code (stored in the dashboard, so only use if you accept that)', t: 'text' }],
+  opts: [{ k: 'lock_entity', l: 'Lock chip', t: 'entity', domains: ['lock'], rel: { domain: 'lock' } }, { k: 'door_entity', l: 'Door chip', t: 'entity', domains: ['binary_sensor'], rel: { domain: 'binary_sensor', classes: ['door', 'garage_door', 'opening'] } }, { k: 'presence_entity', l: 'Presence chip', t: 'entity', domains: ['binary_sensor'], rel: { domain: 'binary_sensor', classes: ['occupancy', 'presence', 'motion'] } }, { k: 'camera_entity', l: 'Camera chip', t: 'entity', domains: ['camera'] }, { k: 'presence_label', l: 'Presence chip label', t: 'text', when: c => !!c.presence_entity }, { k: 'camera_label', l: 'Camera chip label', t: 'text', when: c => !!c.camera_entity },
+    { k: 'arm', l: 'Arm / disarm buttons', t: 'sw', d: false }, { k: 'code', l: 'Alarm code (stored in the dashboard, so only use if you accept that)', t: 'text', when: c => !!c.arm }],
   gridFor: c => ({ columns: 12, rows: c.o.arm ? 5 : 4 }),
   render(c) {
     const o = c.o, s = c.st(c.e) || 'unknown', armed = s.startsWith('armed'), trig = s === 'triggered', pend = s === 'arming' || s === 'pending';
@@ -144,7 +149,7 @@ kind({
 /* ============ lock ============ */
 kind({
   id: 'lock', big: () => true, square: () => true, name: 'Lock', domains: ['lock'], icon: 'lock', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'more-info' },
-  opts: [{ k: 'show_battery', l: 'Show battery in the label', t: 'sw', d: true }, { k: 'battery_entity', l: 'Battery sensor (if not an attribute of the lock)', t: 'entity', domains: ['sensor'] }, { k: 'confirm', l: 'Ask before locking or unlocking', t: 'sw', d: true }],
+  opts: [{ k: 'show_battery', l: 'Show battery in the label', t: 'sw', d: true }, { k: 'battery_entity', l: 'Battery sensor', t: 'entity', domains: ['sensor'], when: c => !!c.show_battery, rel: { domain: 'sensor', classes: ['battery'], avoid: /plus|low/i, auto: true } }, { k: 'confirm', l: 'Ask before locking or unlocking', t: 'sw', d: true }],
   extraIds: c => [c.o.battery_entity],
   toggle(c, id) { const l = c.st(id) === 'locked'; if (c.o.confirm && !window.confirm(`${l ? 'Unlock' : 'Lock'} ${c.title}?`)) return; c.call('lock', l ? 'unlock' : 'lock', { entity_id: id }); },
   render(c) {
@@ -157,7 +162,7 @@ kind({
 /* ============ vacuum ============ */
 kind({
   id: 'vacuum', big: () => true, square: () => true, name: 'Vacuum', domains: ['vacuum'], icon: 'robot-vacuum', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'more-info' },
-  opts: [{ k: 'battery_entity', l: 'Battery sensor (if not an attribute)', t: 'entity', domains: ['sensor'] }, { k: 'bin_entity', l: 'Bin full sensor', t: 'entity', domains: ['binary_sensor'] }, { k: 'ring', l: 'Battery ring around the icon', t: 'sw', d: true }, { k: 'buttons', l: 'Start and Dock buttons', t: 'sw', d: true }],
+  opts: [{ k: 'battery_entity', l: 'Battery sensor', t: 'entity', domains: ['sensor'], rel: { domain: 'sensor', classes: ['battery'], avoid: /plus|low/i, auto: true } }, { k: 'bin_entity', l: 'Bin full sensor', t: 'entity', domains: ['binary_sensor'], rel: { domain: 'binary_sensor', match: /bin[ _]?full|dust[ _a-z]*full|(^|[ _])bin$/i, auto: true } }, { k: 'ring', l: 'Battery ring around the icon', t: 'sw', d: true, when: c => c.icon_style !== 'large' }, { k: 'buttons', l: 'Start and Dock buttons', t: 'sw', d: true }],
   extraIds: c => [c.o.battery_entity, c.o.bin_entity],
   render(c) {
     const s = c.st(c.e) || 'unknown', o = c.o, bat = num(o.battery_entity ? c.st(o.battery_entity) : c.at(c.e, 'battery_level')), clean = s === 'cleaning', bin = o.bin_entity ? c.st(o.bin_entity) === 'on' : null;
@@ -171,7 +176,7 @@ kind({
 /* ============ vehicle ============ */
 kind({
   id: 'vehicle', big: () => true, square: () => true, name: 'Vehicle', domains: ['sensor'], icon: 'car-electric', grid: { columns: 6, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
-  opts: [{ k: 'range_entity', l: 'Range sensor', t: 'entity', domains: ['sensor'] }, { k: 'lock_entity', l: 'Lock', t: 'entity', domains: ['lock'] }, { k: 'charging_entity', l: 'Charging sensor', t: 'entity', domains: ['binary_sensor'] }, { k: 'time_entity', l: 'Charge time remaining sensor', t: 'entity', domains: ['sensor'] }, { k: 'show_range', l: 'Show range and lock state', t: 'sw', d: true }, { k: 'bar', l: 'Battery bar', t: 'sw', d: true }],
+  opts: [{ k: 'range_entity', l: 'Range sensor', t: 'entity', domains: ['sensor'], when: c => !!c.show_range, rel: { domain: 'sensor', match: /(^|[ _.])range([ _]|$)/i, avoid: /fuel|v2/i, auto: true } }, { k: 'lock_entity', l: 'Lock', t: 'entity', domains: ['lock'], when: c => !!c.show_range, rel: { domain: 'lock', auto: true } }, { k: 'charging_entity', l: 'Charging sensor', t: 'entity', domains: ['binary_sensor'], rel: { domain: 'binary_sensor', classes: ['battery_charging'], prefer: [/charging$/i], auto: true } }, { k: 'time_entity', l: 'Charge time remaining sensor', t: 'entity', domains: ['sensor'], when: c => !!c.bar && !!c.charging_entity, rel: { domain: 'sensor', match: /remaining|to[ _]full/i, prefer: [/remaining[ _]time|time[ _]remaining/i, /time[ _]to/i, /minutes/i], auto: true } }, { k: 'show_range', l: 'Show range and lock state', t: 'sw', d: true }, { k: 'bar', l: 'Battery bar', t: 'sw', d: true }],
   extraIds: c => [c.o.range_entity, c.o.lock_entity, c.o.charging_entity, c.o.time_entity],
   render(c) {
     const o = c.o, b = Math.round(num(c.st(c.e)) || 0), ch = o.charging_entity && c.st(o.charging_entity) === 'on', t = o.time_entity ? c.st(o.time_entity) : '';

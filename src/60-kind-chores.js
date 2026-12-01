@@ -18,7 +18,7 @@ kind({
   id: 'chores', big: () => true, name: 'Chores', title: 'Chores', noEntity: true, noIcon: true, icon: 'broom', square: () => true, grid: { columns: 6, rows: 3 }, tap: { action: 'popup' }, hold: { action: 'none' },
   opts: [
     TILE_VIEW, ...ICON_OPTS,
-    { k: 'person', l: 'KSH Family Hub only: person (their name in People & guests)', t: 'text' },
+    { k: 'person', l: 'KSH Family Hub only: person', t: 'text', pick: (c, h, editor) => (editor._people || []).map(p => ({ value: p.name, label: p.full_name || p.name })) },
     { k: 'style', l: 'Look of the chores screen', t: 'select', o: [['', 'From their colour'], ['galaxy', 'Galaxy'], ['candy', 'Candy'], ['ocean', 'Ocean'], ['jungle', 'Jungle']], d: '' },
     { k: 'show_stars', l: 'Show their stars on the tile', t: 'sw', d: true },
   ],

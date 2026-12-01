@@ -62,6 +62,7 @@ entity: light.lounge
 | `actions` | `scene.*`, `script.*`, `button.*` (several) | A grid of round buttons. |
 | `shortcut` | none | A tile that runs any `tap_action`: go to a view, play a radio station, call a script. Add an `image` for a picture button. |
 | `intercom` | none | A tile for the Kiosk Satellite / ESPHome intercom. Set `my_device` to this screen's name (for example `Ella's Assistant`). It turns green with a hang-up button during a call, and tapping it opens a list of the other screens to ring. `variant: list` shows the list inline instead. |
+| `menu` | none | A floating menu of pages, in six animated styles. See [Floating menu](#floating-menu). |
 | `chores` | none | A progress tile (ring, "2 of 4 done", stars) for one child from [KSH Family Hub](https://github.com/thekiwismarthome/ksh-family-hub). Set `person` to their name. Tapping it opens the Family Hub kids chores screen in a glass dialog. |
 
 Multi-entity kinds take `entities:` (a list). Entries can be a plain entity id or an object with a name and icon:
@@ -89,10 +90,25 @@ entities:
 | `image_position` | `center`, `right-bottom`, `left-bottom`, `right-top`, `top`. |
 | `image_blur` | Blur in px. |
 | `image_fade` | Darken the image so the text stays readable. |
-
+| `transparent` | `true` removes the card's glass (fill, shadow, shine and blur), so only what is on it shows. Not on the camera, the person photo layout or the full media player. |
 | `corners` | Corner roundness, 0 to 50. See [Corners](#corners). |
 
-The visual editor lists every option for the chosen kind. The YAML view shows only the ones you changed.
+The visual editor lists only the options that change something with your current choices: pick Icon only, for example, and the slider and switch options go away. The YAML view shows only the ones you changed.
+
+### Related sensors
+
+When you pick the main entity, the editor fills in the sensors that belong to the same device:
+
+| Card | Filled in |
+| --- | --- |
+| Vacuum | Battery, bin full |
+| Vehicle | Range, lock, charging, charge time remaining |
+| Lock | Battery |
+| Temperature sensor | Humidity |
+| Person | Phone battery, address |
+| Weather (Now and today) | Feels-like temperature, warnings |
+
+A sensor is only filled in if the device has one that matches. Each box is a searchable list with the device's own entities first, marked ★, and anything you choose yourself is kept. On a card you set up earlier, **Fill in from this device** adds the ones still empty.
 
 ### Corners
 
@@ -153,6 +169,53 @@ icon_transparency: 30    # 0 is solid, 90 is barely there
 ```
 
 The icon keeps its colour and tap action, and the name moves to the bottom of the tile. Add `show_name: false` to hide the name. The battery ring around the vacuum and vehicle icons is not drawn in this style.
+
+### Floating menu
+
+A menu that floats over the dashboard: right of the sidebar, below the header. Add the card to each page that should show it.
+
+```yaml
+type: custom:nocturne-card
+kind: menu
+menu_style: notch        # orb (default) | liquid | pill | dock | notch | bloom
+animation: full          # full | light | off
+edge: bottom             # bottom | top | left | right
+edge_phone: same         # a different edge on screens under 768px wide
+items:                   # leave out to show the pages of this dashboard
+  - name: Home
+    icon: mdi:home
+    path: /lovelace/home
+  - name: Movie
+    icon: mdi:movie-open
+    action: { action: perform-action, perform_action: scene.turn_on, target: { entity_id: scene.movie } }
+```
+
+| Style | Look |
+| --- | --- |
+| `orb` | The chosen button lifts out as a glowing ball. |
+| `liquid` | A highlight stretches across to the new button. |
+| `pill` | The chosen button opens out to show its name. Names are always on. |
+| `dock` | Buttons swell under your finger or pointer, and hop when chosen. |
+| `notch` | The chosen button rises out of the bar, joined to it by light in its own colour: a `swell` that rises round it, or a `melt`. |
+| `bloom` | One round button that fans the others out. It closes by itself after 5 seconds. |
+
+| Option | What it does |
+| --- | --- |
+| `items` | Buttons: `name`, `icon`, and a `path` or an `action`. Empty: the dashboard's pages (not subviews, first 8). The editor can copy those into the list for you. |
+| `animation` | `light` uses short slides, `off` none. Both also drop the glass blur, for slower devices. Off is used when the device asks for reduced motion. |
+| `along` | Position along the edge, 0 to 100. |
+| `offset` | Gap from the edge in px. |
+| `button_size` | 36 to 64 px. Buttons shrink if they would not fit. Bloom stops at 56. |
+| `labels` | Show the names (not used by `pill`). |
+| `blur` | Glass blur, with full animation. |
+| `transparent` | No bar behind the buttons. |
+| `notch_look` | Notch only: `swell` (default) or `melt`. |
+| `rise` | Notch only: how far the button comes out of the bar. 0 keeps it inside, 100 lifts it clear (default 55). |
+| `glow` | Notch only: glow strength, 10 to 100 (default 75). |
+| `auto_close`, `close_after` | Bloom only: close when left alone (default `true`), after this many seconds (default 5, up to 30). |
+| `make_room` | Leaves space where the card sits, so put it last and the menu will not cover the bottom cards. |
+
+In the card editor and in edit mode the menu is drawn in a box, where a tap shows the animation without leaving the page. A menu on the left or right edge can cover cards on a narrow screen.
 
 ### Person card
 

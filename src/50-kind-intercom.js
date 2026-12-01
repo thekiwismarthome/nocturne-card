@@ -55,9 +55,9 @@ kind({
   id: 'intercom', big: c => c.variant !== 'list', name: 'Intercom', title: 'Intercom', noEntity: true, noIcon: true, icon: 'phone', grid: { columns: 6, rows: 3 }, tap: { action: 'popup' }, hold: { action: 'none' },
   square: c => c.variant !== 'list',
   opts: [
-    { k: 'my_device', l: 'Kiosk Satellite only: this screen (the name its intercom sensor shows, for example Ella’s Assistant)', t: 'text' },
+    { k: 'my_device', l: 'Kiosk Satellite only: this screen', t: 'text', pick: (c, h) => h && h.states ? icDiscover({ _hass: h, o: c }).map(d => ({ value: d.name, label: d.name })) : [] },
     { k: 'variant', l: 'Layout', t: 'seg', o: [['tile', 'Tile (opens a list)'], ['list', 'List card']], d: 'tile' },
-    { ...TILE_VIEW, when: c => c.variant !== 'list' }, ...ICON_OPTS.map(o => ({ ...o, when: c => c.variant !== 'list' && isIcon(c) })),
+    { ...TILE_VIEW, when: c => c.variant !== 'list' }, ...ICON_OPTS.map(o => ({ ...o, when: c => c.variant !== 'list' && o.when(c) })),
     { k: 'show_all', l: 'Show every other screen (off: use the devices list in YAML)', t: 'sw', d: true },
   ],
   extraIds: c => Object.keys(c._hass.states).filter(id => /^sensor\..*_intercom(_kiosk)?$/.test(id)),

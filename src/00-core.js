@@ -78,7 +78,7 @@ const SW_OPTS = [
   { k: 'switch_softness', l: 'Corner softness where the glass meets the switch', t: 'range', min: 0, max: 24, u: 'px', d: 12, on: SX_ON },
 ];
 /* ok(cfg): does this config use a tile that has the switch? */
-const switchOpts = ok => SW_OPTS.map(o => ({ ...o, when: c => ok(c) && (!o.on || o.on(c)) }));
+const switchOpts = ok => SW_OPTS.map(o => ({ ...o, when: c => ok(c) && !isIcon(c) && (!o.on || o.on(c)) }));
 const SWITCH_OPTS = switchOpts(c => c.variant !== 'wheel');
 const SX = { R: 28, SW: 84, SH: 40 };
 /* gap, position (0..1 along the bottom edge) and the least distance (lo) the switch keeps from each side.
@@ -149,14 +149,22 @@ function iconTile(c, p) {
 /* ---------- kinds registry ---------- */
 const KINDS = {};
 const SIZE = { k: 'size', l: 'Size', t: 'seg', o: [['small', 'Small'], ['wide', 'Wide']], d: 'small' };
-const SHOW_STATE = { k: 'show_state', l: 'Show state line', t: 'sw', d: false };
+/* editor conditions: when(config with defaults, hass) says whether an option would change anything, so the editor only offers those */
+const isSmall = c => c.size !== 'wide';
+const isIcon = c => c.tile_view === 'icon' && isSmall(c);
+const attrsOf = (c, h) => { const s = h && h.states && h.states[c.entity]; return s ? s.attributes : null; };
+const canDim = (c, h) => { const a = attrsOf(c, h); return !a || !a.supported_color_modes || a.supported_color_modes.some(m => m !== 'onoff' && m !== 'unknown'); };
+const canSpeed = (c, h) => { const a = attrsOf(c, h); return !a || !!(a.supported_features & 1); };
+const canPosition = (c, h) => { const a = attrsOf(c, h); return !a || (!!(a.supported_features & 4) && a.current_position != null); };
+const SHOW_STATE = { k: 'show_state', l: 'Show state line', t: 'sw', d: false, when: c => c.variant !== 'wheel' && !isIcon(c) };
 const SQUARE = { k: 'square', l: 'Square tile (so tiles line up like a grid)', t: 'sw', d: true };
 const CORNERS = { k: 'corners', l: 'Corner roundness, % of the tile (untouched: follows the theme, or 28px)', t: 'range', min: 0, max: 50, u: '%' };
 /* how a small tile is laid out (light, switch, fan, shortcut, intercom, chores) */
-const TILE_VIEW = { k: 'tile_view', l: 'Tile layout', t: 'seg', o: [['standard', 'Standard'], ['centre', 'Centred'], ['icon', 'Icon only']], d: 'standard' };
-const isIcon = c => c.tile_view === 'icon';
+/* the Tuner switches are already centred, so Centred is only listed with them if it is the value already saved */
+const TILE_VIEW = { k: 'tile_view', l: 'Tile layout', t: 'seg', o: c => [['standard', 'Standard'], ...(SX_ANY(c) && c.tile_view !== 'centre' ? [] : [['centre', 'Centred']]), ['icon', 'Icon only']], d: 'standard', when: isSmall };
 const ICON_OPTS = [
-  { k: 'tile_bg', l: 'Glass tile behind the icon', t: 'sw', d: true, when: isIcon },
+  /* Transparent background does the same job, so this is only listed where it was switched off before */
+  { k: 'tile_bg', l: 'Glass tile behind the icon', t: 'sw', d: true, when: c => isIcon(c) && c.tile_bg === false },
 ];
 const LEVEL = { k: 'level_style', l: 'Show the level as', t: 'seg', o: [['none', 'Nothing'], ['ring', 'A ring'], ['fill', 'A fill']], d: 'none', when: isIcon };
 /* large icon: the small tiles can swap the icon in its circle for a big, see-through one behind the text. A kind opts in with big: cfg => true */
@@ -166,11 +174,22 @@ const BIG_OPTS = [
   { k: 'icon_scale', l: 'Large icon size, % of the tile', t: 'range', min: 30, max: 120, u: '%', d: 70, when: isBig },
   { k: 'icon_transparency', l: 'Large icon transparency (0 = solid)', t: 'range', min: 0, max: 90, u: '%', d: 30, when: isBig },
 ];
-const bigOpts = def => def.big ? BIG_OPTS.map(o => ({ ...o, when: c => c.size !== 'wide' && def.big(c) && (!o.when || o.when(c)) })) : [];
+const bigOpts = def => def.big ? BIG_OPTS.map(o => ({ ...o, when: c => isSmall(c) && def.big(c) && (c.show_icon !== false || isIcon(c)) && (!o.when || o.when(c)) })) : [];
 /* the same tiles can hide their name, in any layout */
 const NAME_OPT = { k: 'show_name', l: 'Show the name', t: 'sw', d: true };
 const nameOpt = def => def.big && !(def.opts || []).some(o => o.k === 'show_name') ? [{ ...NAME_OPT, when: def.big }] : [];
-function kind(def) { def.opts = [...(def.opts || []), ...nameOpt(def), ...bigOpts(def), ...(def.square ? [{ ...SQUARE, when: def.square }] : []), CORNERS, ...(def.noImage ? [] : IMG_OPTS)]; def.defaults = Object.assign({}, ...(def.opts || []).map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), def.noImage ? {} : IMG_DEFAULTS); KINDS[def.id] = def; return def; }
+/* transparent: true takes away the card's glass (its fill, shadow, shine and blur) and leaves what is on it */
+const TRANSPARENT = { k: 'transparent', l: 'Transparent background', t: 'sw', d: false };
+const canClear = (def, c) => !def.noClear && (!def.clearIf || def.clearIf(c));
+function kind(def) {
+  const own = !(def.noImage), shown = c => !def.noImageIf || !def.noImageIf(c);
+  const images = own ? IMG_OPTS.map(o => ({ ...o, when: o.k === 'image' ? shown : c => shown(c) && !!c.image && !(def.imageIsIcon && def.imageIsIcon(c)) && (o.k !== 'image_width' || (c.image_fit || 'width') === 'width') })) : [];
+  def.opts = [...(def.opts || []), ...nameOpt(def), ...bigOpts(def),
+    ...(def.square ? [{ ...SQUARE, when: c => def.square(c) && isSmall(c) }] : []),
+    ...(def.noClear ? [] : [{ ...TRANSPARENT, when: c => canClear(def, c) }]),
+    ...(def.noCorners ? [] : [{ ...CORNERS, when: c => shown(c) && !(canClear(def, c) && (c.transparent || (isIcon(c) && c.tile_bg === false))) }]), ...images];
+  def.defaults = Object.assign({}, ...def.opts.map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), own ? IMG_DEFAULTS : {}); KINDS[def.id] = def; return def;
+}
 
 /* ---------- the card ---------- */
 let SEQ = 0;
@@ -188,6 +207,9 @@ class NocturneCard extends HTMLElement {
     this.style.setProperty('--rows', this._grid().rows);
   }
   get hass() { return this._hass; }
+  /* Home Assistant sets this in the card editor and in dashboard edit mode */
+  get preview() { return !!this._preview; }
+  set preview(v) { const changed = !!v !== !!this._preview; this._preview = v; if (changed && this._hass && this.k && this.k.noWatch) this.refresh(); }
   set hass(h) {
     const old = this._hass, first = !old; this._hass = h; if (!this.k) return; this._update(first);
     /* a new theme can change the corners without resizing anything; HA applies it just after handing over hass */
@@ -200,6 +222,8 @@ class NocturneCard extends HTMLElement {
   /* which entities does this card depend on? every entity id found in the config, plus whatever the kind adds */
   _entityIds() {
     if (this._watch) return this._watch;
+    /* a kind that shows no states (the menu) is drawn once, so its animations are not cut off */
+    if (this.k.noWatch) return this._watch = [];
     const ids = new Set(), walk = v => { if (typeof v === 'string') { if (ENTITY_RE.test(v)) ids.add(v); } else if (Array.isArray(v)) v.forEach(walk); else if (v && typeof v === 'object') Object.values(v).forEach(walk); };
     walk(this.cfg); (this.k.extraIds ? this.k.extraIds(this) : []).forEach(i => i && ids.add(i));
     return this._watch = [...ids];
@@ -257,6 +281,7 @@ class NocturneCard extends HTMLElement {
     this.shadowRoot.innerHTML = `<style>${CSS}</style>${body}`;
     if (!this._bound) this._bind();
     if (this.k.big && this.o.show_name === false) { const el = this.shadowRoot.querySelector('.nc,.bc'); if (el) el.classList.add('noname'); }
+    if (this.o.transparent && canClear(this.k, this.o)) { const el = this.shadowRoot.querySelector('.nc,.bc,.lc'); if (el) el.classList.add('clear'); }
     this._bigIcon();
     if (this.k.after) this.k.after(this, this.shadowRoot);
     this._corners();
