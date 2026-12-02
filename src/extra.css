@@ -286,6 +286,7 @@ ha-icon { display: inline-flex; }
 .bc.mv .mctl { display: flex; align-items: center; gap: 10px; } .bc.mv.big .mctl .ncround { width: 48px; height: 48px; }
 
 .nc.clk.slim { width: 100%; height: auto; min-height: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; }
+.clk.slim > :not(.imglayer) { position: relative; z-index: 2; }
 .clk.slim .tm { font-size: 44px; } .clk.slim .dt { font-size: 16px; }
 .nc.clk.slim.hw { padding-block: 10px; container-type: inline-size; }
 .clk.slim.hw .dt { margin-left: auto; min-width: 0; }

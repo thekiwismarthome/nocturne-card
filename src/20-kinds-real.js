@@ -2,7 +2,7 @@
 const CLIMATE_RGB = { heat: '255,110,60', cool: '50,165,255', dry: '40,210,160', auto: '140,120,255', heat_cool: '140,120,255', fan_only: '80,200,255' };
 const rndBtn = (icon, onclick, color) => `<button class="ncround" aria-label="${icon}" style="${color ? 'color:' + color : ''}" onclick="${onclick}">${icn(icon, 19)}</button>`;
 kind({
-  id: 'climate', big: c => c.variant === 'compact', square: c => c.variant === 'compact', name: 'Climate', domains: ['climate'], icon: 'thermostat', grid: { columns: 12, rows: 5 }, tap: { action: 'none' }, hold: { action: 'more-info' },
+  id: 'climate', noIconIf: c => c.variant !== 'compact', big: c => c.variant === 'compact', square: c => c.variant === 'compact', name: 'Climate', domains: ['climate'], icon: 'thermostat', grid: { columns: 12, rows: 5 }, tap: { action: 'none' }, hold: { action: 'more-info' },
   opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['dial', 'Dial'], ['compact', 'Compact']], d: 'dial' }, { k: 'side', l: 'Mode, fan, indoor and humidity column', t: 'sw', d: true, when: c => c.variant !== 'compact' }, { k: 'dial_size', l: 'Dial size', t: 'range', min: 140, max: 210, u: 'px', d: 210, when: c => c.variant !== 'compact' }, { k: 'step', l: 'Temperature step', t: 'seg', o: [['0.5', '0.5°'], ['1', '1°']], d: '1', when: c => c.variant !== 'compact' }, ...switchOpts(c => c.variant === 'compact')],
   after(c, root) { sxAfter(c, root); },
   gridFor: c => c.o.variant === 'compact' ? { columns: 6, rows: 3 } : { columns: 12, rows: 5 },
@@ -51,9 +51,11 @@ const mediaFull = c => c.variant === 'full' && !!customElements.get('nocturne-mu
 const mediaRow = c => !mediaFull(c) && !!(c.shortcuts || []).length;
 const classicView = c => (c.media_view || 'classic') === 'classic';
 const manyPlayers = c => [].concat(c.players || []).length > 0;
+/* shuffle and repeat buttons only show for a player that can do either; with several players, or one that is off, any of them might */
+const canShuffle = (c, h) => { if (manyPlayers(c) || mediaFull(c)) return true; const s = h && h.states && h.states[c.entity]; if (!s || s.state === 'off' || BAD_STATES.includes(s.state)) return true; const a = s.attributes || {}, f = +a.supported_features || 0; return a.shuffle !== undefined || a.repeat !== undefined || !!(f & (32768 | 262144)); };
 kind({
-  id: 'media', noImageIf: mediaFull, clearIf: c => !mediaFull(c), name: 'Media player', domains: ['media_player'], icon: 'speaker', grid: { columns: 12, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
-  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['compact', 'Compact tile'], ['full', 'Full player']], d: 'compact' }, { k: 'volume', l: 'Volume slider', t: 'sw', d: true }, { k: 'power', l: 'Power switch', t: 'seg', o: [['auto', 'If the player can'], ['show', 'Show'], ['hide', 'Hide']], d: 'auto', when: c => !mediaFull(c) }, { k: 'shuffle', l: 'Shuffle and repeat buttons', t: 'sw', d: true }, { k: 'spin', l: 'Rotate the artwork while playing', t: 'sw', d: true, when: c => mediaFull(c) || c.media_view === 'slim' || (classicView(c) && !!c.icon_artwork) },
+  id: 'media', noImageIf: mediaFull, noBgImageIf: c => !classicView(c), noIconIf: c => mediaFull(c) || !classicView(c), noNameIf: mediaFull, clearIf: c => !mediaFull(c), name: 'Media player', domains: ['media_player'], icon: 'speaker', grid: { columns: 12, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
+  opts: [{ k: 'variant', l: 'Layout', t: 'seg', o: [['compact', 'Compact tile'], ['full', 'Full player']], d: 'compact' }, { k: 'volume', l: 'Volume slider', t: 'sw', d: true }, { k: 'power', l: 'Power switch', t: 'seg', o: [['auto', 'If the player can'], ['show', 'Show'], ['hide', 'Hide']], d: 'auto', when: c => !mediaFull(c) }, { k: 'shuffle', l: 'Shuffle and repeat buttons', t: 'sw', d: true, when: canShuffle }, { k: 'spin', l: 'Rotate the artwork while playing', t: 'sw', d: true, when: c => mediaFull(c) || c.media_view === 'slim' || (classicView(c) && !!c.icon_artwork) },
     { k: 'icon_artwork', l: 'Show the artwork in the top-left button', t: 'sw', d: false, when: c => !mediaFull(c) && classicView(c) },
     { k: 'media_view', l: 'Compact tile style', t: 'seg', o: [['classic', 'Classic'], ['slim', 'Slim'], ['big', 'Big artwork']], d: 'classic', when: c => !mediaFull(c) },
     { k: 'shortcuts', l: 'Shortcuts (albums, playlists, stations; needs Music Assistant)', t: 'list', when: c => !mediaFull(c), fields: {
@@ -65,7 +67,7 @@ kind({
     { k: 'shortcut_style', l: 'Shortcut style', t: 'seg', o: [['art', 'Artwork'], ['names', 'Artwork and names'], ['pill', 'Name pills']], d: 'art', when: mediaRow },
     { k: 'shortcut_columns', l: 'Shortcuts per row', t: 'range', min: 4, max: 9, d: 5, when: c => mediaRow(c) && c.shortcut_style !== 'pill' },
     { k: 'shortcut_wrap', l: 'Extra shortcuts go on a second row (off: swipe sideways)', t: 'sw', d: false, when: c => mediaRow(c) && c.shortcut_style !== 'pill' },
-    { k: 'shortcut_gap', l: 'Space between shortcuts', t: 'range', min: 0, max: 16, u: 'px', d: 8, when: mediaRow },
+    { k: 'shortcut_gap', l: 'Space between shortcuts', t: 'range', min: 0, max: 16, u: 'px', d: 8, when: c => mediaRow(c) && c.shortcut_style !== 'pill' },
     { k: 'artwork', l: 'Artwork as background', t: 'seg', o: [['off', 'Off'], ['sharp', 'Sharp'], ['soft', 'Soft'], ['blurred', 'Blurred']], d: 'off' },
     { k: 'players', l: 'Players this card can offer', t: 'entity', domains: ['media_player'], multi: true }, { k: 'pinned_player', l: 'Pinned player', t: 'entity', domains: ['media_player'], when: manyPlayers, include: c => [].concat(c.players || []) },
     { k: 'start', l: 'Start on', t: 'seg', o: [['local', 'This device'], ['pinned', 'Pinned player'], ['last', 'Last used']], d: 'local', when: manyPlayers }],

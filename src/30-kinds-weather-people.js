@@ -45,7 +45,7 @@ const WX_TINT = (c, night) => ({ sunny: night ? '140,155,255' : '255,196,90', 'c
 
 const WX_PANELS = { hero: { rows: 5, label: 'Now and today' }, hourly: { rows: 4, label: 'Next 24 hours' }, daily: { rows: 5, label: '7-day forecast' }, details: { rows: 3, label: 'Details (wind, humidity, pressure ...)' } };
 kind({
-  id: 'weather', name: 'Weather', domains: ['weather'], icon: 'weather-partly-cloudy', grid: { columns: 12, rows: 5 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
+  id: 'weather', noIcon: true, noNameIf: c => c.panel !== 'hero', name: 'Weather', domains: ['weather'], icon: 'weather-partly-cloudy', grid: { columns: 12, rows: 5 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
   opts: [{ k: 'panel', l: 'Panel', t: 'select', o: Object.entries(WX_PANELS).map(([k, v]) => [k, v.label]), d: 'hero' }, { k: 'location', l: 'Location name (default: entity name)', t: 'text', when: c => c.panel === 'hero' }, { k: 'feels_entity', l: 'Feels-like temperature sensor', t: 'entity', domains: ['sensor'], when: c => c.panel === 'hero', rel: { domain: 'sensor', match: /feels|apparent/i, auto: true } }, { k: 'warnings_entity', l: 'Warnings count sensor', t: 'entity', domains: ['sensor'], when: c => c.panel === 'hero', rel: { domain: 'sensor', match: /warning/i, auto: true } }, { k: 'hours', l: 'Hours shown', t: 'range', min: 6, max: 24, d: 12, when: c => c.panel === 'hourly' }, { k: 'days', l: 'Days shown', t: 'range', min: 3, max: 10, d: 7, when: c => c.panel === 'daily' }],
   gridFor: c => ({ columns: 12, rows: (WX_PANELS[c.o.panel] || WX_PANELS.hero).rows }),
   extraIds: c => ['sun.sun'],
@@ -122,7 +122,7 @@ function avatar(c, id, A, ringMode, col, st) {
 }
 const personMode = (c, id) => { const s = c.st(id); return !s || BAD_STATES.includes(s) ? 'unknown' : s === 'home' ? 'home' : 'away'; };
 kind({
-  id: 'person', clearIf: c => c.layout !== 'photo', square: c => c.layout !== 'wide', name: 'Person', domains: ['person'], icon: 'account', grid: { columns: 6, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
+  id: 'person', noIconIf: c => c.avatar !== 'icon', clearIf: c => c.layout !== 'photo', square: c => c.layout !== 'wide', name: 'Person', domains: ['person'], icon: 'account', grid: { columns: 6, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' },
   opts: [{ k: 'layout', l: 'Layout', t: 'seg', o: [['portrait', 'Portrait'], ['wide', 'Wide'], ['photo', 'Photo']], d: 'portrait' }, { k: 'avatar', l: 'Avatar', t: 'seg', o: [['photo', 'Picture'], ['initials', 'Initials'], ['icon', 'Icon']], d: 'photo' }, { k: 'ring', l: 'Ring shows', t: 'seg', o: [['presence', 'Home / away'], ['battery', 'Phone battery'], ['none', 'Nothing']], d: 'presence', when: c => c.layout !== 'photo' },
     { k: 'accent', l: 'Colour', t: 'select', o: [['auto', 'Their own colour'], ['accent', 'Theme accent'], ['water', 'Water'], ['warm', 'Warm'], ['good', 'Green']], d: 'auto', when: c => c.layout !== 'photo' && !c.color }, { k: 'color', l: 'Custom colour (any CSS colour, optional)', t: 'text', when: c => c.layout !== 'photo' },
     { k: 'show_since', l: 'Show “since” time', t: 'sw', d: true }, { k: 'show_battery', l: 'Phone battery', t: 'sw', d: true }, { k: 'show_place', l: 'Where they are (when away)', t: 'sw', d: true }, { k: 'show_distance', l: 'Distance from home (when away)', t: 'sw', d: true },

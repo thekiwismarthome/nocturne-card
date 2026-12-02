@@ -82,7 +82,7 @@ function menuFan(m, W, H) {
   Object.assign(m.fab.style, { left: fx + 'px', top: fy + 'px', width: F + 'px', height: F + 'px' }); m.fab.style.setProperty('--sz', sz + 'px');
   m.btns.forEach(b => b.style.setProperty('--sz', sz + 'px'));
   const n = m.btns.length, cx = fx + F / 2, cy = fy + F / 2, base = { bottom: -90, top: 90, left: 0, right: 180 }[p], turn = (0.5 - t) * (p === 'bottom' || p === 'left' ? 1 : -1);
-  const span = 180 - 90 * Math.abs(t - .5) * 2, mid = base + turn * 90, space = sz + (lab ? 18 : 6), rad = span * Math.PI / 180;
+  const span = 180 - 90 * Math.abs(t - .5) * 2, mid = base + turn * 90, space = sz + (lab ? 24 : 6), rad = span * Math.PI / 180;
   /* near is the closest ring that keeps the buttons and their names clear of the round button */
   const near = F / 2 + sz / 2 + (lab ? 28 : 14), fits = r => Math.floor(rad / (2 * Math.asin(Math.min(1, space / (2 * r)))) + 1e-6) + 1, limit = Math.max(near, Math.min(vert ? W : H, 420) * .6);
   const r0 = Math.min(limit, Math.max(near, space / (2 * Math.sin(rad / Math.max(1, n - 1) / 2))));
@@ -93,7 +93,26 @@ function menuFan(m, W, H) {
     const f = k === 1 ? .5 : j ? (q + .5) / k : q / (k - 1), a = (mid - span / 2 + span * f) * Math.PI / 180, b = m.btns[i];
     b.dataset.x = clamp(cx + r * Math.cos(a) - sz / 2, 4, W - sz - 4); b.dataset.y = clamp(cy + r * Math.sin(a) - sz / 2, 4, H - sz - (lab ? 20 : 4));
   } });
+  const at = m.btns.map(b => [+b.dataset.x, +b.dataset.y]);
+  if (at.some(([x, y], i) => Math.hypot(x + sz / 2 - cx, y + sz / 2 - cy) < (F + sz) / 2 - 1 || at.some((q, j) => j > i && Math.hypot(x - q[0], y - q[1]) < sz - 1))) {
+    const free = menuSpots(n, cx, cy, W, H - sz - (lab ? 20 : 4), sz, near, space, base) || menuSpots(n, cx, cy, W, H - sz - (lab ? 20 : 4), sz, near, sz + 2, base);
+    if (free) m.btns.forEach((b, k) => { b.dataset.x = free[k][0]; b.dataset.y = free[k][1]; });
+  }
   m.home = [cx - sz / 2, cy - sz / 2]; menuFly(m);
+}
+/* in a corner or on a narrow screen the arcs can run out of room: then use only the parts of each arc that are on the screen, adding arcs as needed */
+function menuSpots(n, cx, cy, W, maxY, sz, near, space, base) {
+  const out = [];
+  for (let r = near + 4; out.length < n && r < Math.max(W, maxY); r += space + 8) {
+    const fit = [];
+    for (let d = -90; d <= 90; d++) {
+      const a = (base + d) * Math.PI / 180, x = cx + r * Math.cos(a) - sz / 2, y = cy + r * Math.sin(a) - sz / 2;
+      if (x >= 4 && x <= W - sz - 4 && y >= 4 && y <= maxY && fit.every(q => Math.hypot(x - q[0], y - q[1]) >= space)) fit.push([x, y]);
+    }
+    const k = Math.min(n - out.length, fit.length);
+    for (let i = 0; i < k; i++) out.push(fit[k === 1 ? (fit.length - 1) >> 1 : Math.round(i * (fit.length - 1) / (k - 1))]);
+  }
+  return out.length === n ? out : null;
 }
 function menuFly(m) {
   m.btns.forEach(b => { b.style.transform = m.open ? `translate(${b.dataset.x}px,${b.dataset.y}px)` : `translate(${m.home[0]}px,${m.home[1]}px) scale(.4)`; b.tabIndex = m.open ? 0 : -1; });
@@ -215,6 +234,8 @@ function menuNotchRun(m) {
   let drawn = 0;
   const out = t => 1 - (1 - t) ** 3, back = t => 1 + 2.1 * (t - 1) ** 3 + 1.1 * (t - 1) ** 2, mix = (a, b, k) => a + (b - a) * k;
   const step = now => {
+    /* a card that has been taken off the page, or drawn again, stops animating */
+    if (!m.root.isConnected) return;
     const moving = !!m.from;
     if (moving) {
       const full = m.anim === 'full', t = clamp((now - m.from.t) / (full ? 620 : 180), 0, 1);
@@ -302,7 +323,7 @@ kind({
     place();
     if (m.fab && m.live && Date.now() - MENU_TAP < 1500 && m.anim !== 'off') menuOpen(m, true);
     let ready = false;
-    const go = () => { if (ready || c._menu !== m) return; ready = true; m.root.classList.remove('noanim'); if (m.live) menuSelect(m, menuActive(items, location.pathname)); menuOpen(m, false); };
+    const go = () => { if (ready || c._menu !== m || !c.isConnected) return; ready = true; m.root.classList.remove('noanim'); if (m.live) menuSelect(m, menuActive(items, location.pathname)); menuOpen(m, false); };
     requestAnimationFrame(() => requestAnimationFrame(go));
     if (style === 'dock' && m.anim === 'full') menuMagnify(m);
     if (m.fab) ['pointermove', 'pointerdown', 'focusin', 'keydown'].forEach(n => m.bar.addEventListener(n, () => menuIdle(m)));

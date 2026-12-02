@@ -75,7 +75,7 @@ const SW_OPTS = [
   { k: 'switch_style', l: 'Switch style', t: 'seg', o: [['standard', 'Corner toggle'], ['slot', 'Slot'], ['tab', 'Tab'], ['overlap', 'Overlap'], ['none', 'No toggle']], d: 'standard' },
   { k: 'switch_position', l: 'Switch position along the bottom edge (0 = left edge, 100 = right edge)', t: 'range', min: 0, max: 100, u: '%', d: 50, on: SX_ANY },
   { k: 'switch_gap', l: 'Switch gap (slot) or wrap margin (tab)', t: 'range', min: 0, max: 20, u: 'px', d: 6, on: SX_ON },
-  { k: 'switch_softness', l: 'Corner softness where the glass meets the switch', t: 'range', min: 0, max: 24, u: 'px', d: 12, on: SX_ON },
+  { k: 'switch_softness', l: 'Corner softness of the glass outline (where it meets the switch)', t: 'range', min: 0, max: 24, u: 'px', d: 12, on: SX_ANY },
 ];
 /* ok(cfg): does this config use a tile that has the switch? */
 const switchOpts = ok => SW_OPTS.map(o => ({ ...o, when: c => ok(c) && !isIcon(c) && (!o.on || o.on(c)) }));
@@ -183,11 +183,14 @@ const TRANSPARENT = { k: 'transparent', l: 'Transparent background', t: 'sw', d:
 const canClear = (def, c) => !def.noClear && (!def.clearIf || def.clearIf(c));
 function kind(def) {
   const own = !(def.noImage), shown = c => !def.noImageIf || !def.noImageIf(c);
-  const images = own ? IMG_OPTS.map(o => ({ ...o, when: o.k === 'image' ? shown : c => shown(c) && !!c.image && !(def.imageIsIcon && def.imageIsIcon(c)) && (o.k !== 'image_width' || (c.image_fit || 'width') === 'width') })) : [];
+  /* noBgImageIf: the picture option is not offered, but the card's corners still are (a layout that draws no background picture) */
+  const pics = c => shown(c) && !(def.noBgImageIf && def.noBgImageIf(c));
+  const drawn = c => own && pics(c) && !!c.image && !(def.imageIsIcon && def.imageIsIcon(c));
+  const images = own ? IMG_OPTS.map(o => ({ ...o, when: o.k === 'image' ? pics : c => drawn(c) && (o.k !== 'image_width' || (c.image_fit || 'width') === 'width') })) : [];
   def.opts = [...(def.opts || []), ...nameOpt(def), ...bigOpts(def),
     ...(def.square ? [{ ...SQUARE, when: c => def.square(c) && isSmall(c) }] : []),
     ...(def.noClear ? [] : [{ ...TRANSPARENT, when: c => canClear(def, c) }]),
-    ...(def.noCorners ? [] : [{ ...CORNERS, when: c => shown(c) && !(canClear(def, c) && (c.transparent || (isIcon(c) && c.tile_bg === false))) }]), ...images];
+    ...(def.noCorners ? [] : [{ ...CORNERS, when: c => shown(c) && (drawn(c) || !(canClear(def, c) && (c.transparent || (isIcon(c) && c.tile_bg === false)))) }]), ...images];
   def.defaults = Object.assign({}, ...def.opts.map(o => ({ [o.k]: o.d !== undefined ? o.d : IMG_DEFAULTS[o.k] })), own ? IMG_DEFAULTS : {}); KINDS[def.id] = def; return def;
 }
 
@@ -280,7 +283,7 @@ class NocturneCard extends HTMLElement {
     this.classList.toggle('sq', this._isSq());
     this.shadowRoot.innerHTML = `<style>${CSS}</style>${body}`;
     if (!this._bound) this._bind();
-    if (this.k.big && this.o.show_name === false) { const el = this.shadowRoot.querySelector('.nc,.bc'); if (el) el.classList.add('noname'); }
+    if (this.k.big && this.k.big(this.o) && this.o.show_name === false) { const el = this.shadowRoot.querySelector('.nc,.bc'); if (el) el.classList.add('noname'); }
     if (this.o.transparent && canClear(this.k, this.o)) { const el = this.shadowRoot.querySelector('.nc,.bc,.lc'); if (el) el.classList.add('clear'); }
     this._bigIcon();
     if (this.k.after) this.k.after(this, this.shadowRoot);

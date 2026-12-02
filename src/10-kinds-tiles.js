@@ -138,7 +138,7 @@ kind({
 
 /* ----- camera ----- */
 kind({
-  id: 'camera', noClear: true, name: 'Camera', domains: ['camera'], icon: 'cctv', grid: { columns: 12, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' }, noImage: true,
+  id: 'camera', noClear: true, noIcon: true, noNameIf: c => c.show_name === false, name: 'Camera', domains: ['camera'], icon: 'cctv', grid: { columns: 12, rows: 3 }, tap: { action: 'more-info' }, hold: { action: 'more-info' }, noImage: true,
   opts: [{ k: 'aspect', l: 'Shape', t: 'seg', o: [['wide', '16:9'], ['sq', 'Square'], ['tall', '4:3']], d: 'wide' }, { k: 'show_name', l: 'Show name', t: 'sw', d: true }, { k: 'live', l: 'Live badge', t: 'sw', d: true }],
   gridFor: c => ({ columns: c.o.aspect === 'sq' ? 6 : 12, rows: c.o.aspect === 'sq' ? 3 : c.o.aspect === 'tall' ? 4 : 3 }),
   sig: c => Math.floor(Date.now() / 10000),

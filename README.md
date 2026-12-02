@@ -82,9 +82,9 @@ entities:
 
 | Option | What it does |
 | --- | --- |
-| `name`, `icon` | Override the name and the `mdi:` icon. |
+| `name`, `icon` | Override the name and the `mdi:` icon. The editor only offers them where the card shows them (for example, no icon on the weather or camera card, and no name on the slim clock). |
 | `tap_action`, `hold_action` | Standard Home Assistant actions: `toggle`, `more-info`, `navigate`, `perform-action`, `url`, `none`. Lights also support `popup`. |
-| `image` | A background image URL, for example `/local/robot.png`. |
+| `image` | A background image URL, for example `/local/robot.png`. Not drawn on the camera, the menu, the full media player or the media Slim and Big styles. |
 | `image_opacity` | 0 to 100. |
 | `image_fit` | `cover`, `contain` or `width` (uses `image_width`, in %). |
 | `image_position` | `center`, `right-bottom`, `left-bottom`, `right-top`, `top`. |

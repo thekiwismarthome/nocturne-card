@@ -34,7 +34,9 @@ class NocturneCardEditor extends HTMLElement {
     if (!k) return base;
     const f = this._fields(k), doms = k.domains;
     if (!k.noEntity) base.push(k.multi ? { name: 'entities', selector: { entity: { domain: doms, multiple: true } } } : { name: 'entity', selector: { entity: { domain: doms } } });
-    const ident = [...(k.noName ? [] : [{ name: 'name', selector: { text: {} } }]), ...(k.noIcon ? [] : [{ name: 'icon', selector: { icon: {} } }])];
+    /* noNameIf / noIconIf: kinds whose name or icon is not drawn in some layouts */
+    const cfg = this._full(), noName = k.noName || (k.noNameIf && k.noNameIf(cfg)), noIcon = k.noIcon || (k.noIconIf && k.noIconIf(cfg));
+    const ident = [...(noName ? [] : [{ name: 'name', selector: { text: {} } }]), ...(noIcon ? [] : [{ name: 'icon', selector: { icon: {} } }])];
     if (ident.length) base.push({ type: 'grid', name: '', schema: ident });
     if (f.main.length) base.push({ type: 'expandable', title: `${k.name} options`, expanded: true, flatten: true, schema: f.main });
     if (f.image.length) base.push({ type: 'expandable', title: 'Background image', flatten: true, schema: f.image });

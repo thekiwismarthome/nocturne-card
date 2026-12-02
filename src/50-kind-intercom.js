@@ -58,10 +58,10 @@ kind({
     { k: 'my_device', l: 'Kiosk Satellite only: this screen', t: 'text', pick: (c, h) => h && h.states ? icDiscover({ _hass: h, o: c }).map(d => ({ value: d.name, label: d.name })) : [] },
     { k: 'variant', l: 'Layout', t: 'seg', o: [['tile', 'Tile (opens a list)'], ['list', 'List card']], d: 'tile' },
     { ...TILE_VIEW, when: c => c.variant !== 'list' }, ...ICON_OPTS.map(o => ({ ...o, when: c => c.variant !== 'list' && o.when(c) })),
-    { k: 'show_all', l: 'Show every other screen (off: use the devices list in YAML)', t: 'sw', d: true },
+    { k: 'show_all', l: 'Show every other screen (off: use the devices list in YAML)', t: 'sw', d: true, when: c => Array.isArray(c.devices) && c.devices.length > 0 },
   ],
   extraIds: c => Object.keys(c._hass.states).filter(id => /^sensor\..*_intercom(_kiosk)?$/.test(id)),
-  gridFor: c => c.o.variant === 'list' ? { columns: 12, rows: Math.max(3, Math.ceil((icModel(c).targets.length * 66 + 92) / 64)) } : { columns: 6, rows: 3 },
+  gridFor: c => c.o.variant === 'list' ? { columns: 12, rows: Math.max(3, Math.ceil(((c._hass ? icModel(c).targets.length : 0) * 66 + 92) / 64)) } : { columns: 6, rows: 3 },
   after(c) { icDraw(c); },
   act(c, a, e) {
     const m = icModel(c);
