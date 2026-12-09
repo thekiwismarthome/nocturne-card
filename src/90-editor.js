@@ -20,7 +20,7 @@ class NocturneCardEditor extends HTMLElement {
       if (choices && choices.length) return { name: n, selector: drop(choices) };
       if (o.t === 'sw') return { name: n, selector: { boolean: {} } };
       if (o.t === 'seg' || o.t === 'select') return { name: n, selector: { select: { mode: 'dropdown', options: (typeof o.o === 'function' ? o.o(cfg) : o.o).map(x => ({ value: x[0], label: x[1] })) } } };
-      if (o.t === 'range') return { name: n, selector: { number: { min: o.min, max: o.max, step: 1, mode: 'slider', unit_of_measurement: o.u || '' } } };
+      if (o.t === 'range') return { name: n, selector: { number: { min: o.min, max: o.max, step: o.step || 1, mode: 'slider', unit_of_measurement: o.u || '' } } };
       if (o.t === 'entity') return { name: n, selector: { entity: Object.assign({ domain: o.domains, multiple: !!o.multi }, o.include ? { include_entities: o.include(cfg) } : {}) } };
       if (o.t === 'list') return { name: n, selector: { object: { multiple: true, label_field: 'name', fields: o.fields } } };
       return { name: n, selector: { text: {} } };
@@ -35,7 +35,7 @@ class NocturneCardEditor extends HTMLElement {
     const f = this._fields(k), doms = k.domains;
     if (!k.noEntity) base.push(k.multi ? { name: 'entities', selector: { entity: { domain: doms, multiple: true } } } : { name: 'entity', selector: { entity: { domain: doms } } });
     /* noNameIf / noIconIf: kinds whose name or icon is not drawn in some layouts */
-    const cfg = this._full(), noName = k.noName || (k.noNameIf && k.noNameIf(cfg)), noIcon = k.noIcon || (k.noIconIf && k.noIconIf(cfg));
+    const cfg = this._full(), noName = k.noName || (k.noNameIf && k.noNameIf(cfg)), noIcon = k.noIcon || (k.noIconIf && k.noIconIf(cfg)) || iconHidden(k, cfg);
     const ident = [...(noName ? [] : [{ name: 'name', selector: { text: {} } }]), ...(noIcon ? [] : [{ name: 'icon', selector: { icon: {} } }])];
     if (ident.length) base.push({ type: 'grid', name: '', schema: ident });
     if (f.main.length) base.push({ type: 'expandable', title: `${k.name} options`, expanded: true, flatten: true, schema: f.main });

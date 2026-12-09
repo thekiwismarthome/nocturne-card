@@ -1,12 +1,12 @@
 /* ============ shortcut: a tile that runs any action (go to a page, play a radio station, call a script) ============ */
 kind({
-  id: 'shortcut', noIconIf: c => isIcon(c) ? !!c.image : c.show_icon === false, imageIsIcon: isIcon, big: () => true, name: 'Shortcut', title: 'Shortcut', noEntity: true, icon: 'gesture-tap', square: c => c.size !== 'wide', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
+  id: 'shortcut', noIconIf: c => isIcon(c) && !!c.image, imageIsIcon: isIcon, big: () => true, name: 'Shortcut', title: 'Shortcut', noEntity: true, icon: 'gesture-tap', square: c => c.size !== 'wide', grid: { columns: 6, rows: 3 }, tap: { action: 'none' }, hold: { action: 'none' },
   opts: [
     SIZE,
     TILE_VIEW, ...ICON_OPTS,
     { k: 'sub', l: 'Second line (optional)', t: 'text', when: c => !isIcon(c) },
     { k: 'accent', l: 'Accent colour', t: 'seg', o: [['accent', 'Accent'], ['water', 'Water'], ['air', 'Air'], ['warm', 'Warm'], ['good', 'Green']], d: 'accent', when: c => isIcon(c) ? !c.image : c.show_icon !== false },
-    { k: 'show_icon', l: 'Show the icon', t: 'sw', d: true, when: c => !isIcon(c) },
+    { k: 'show_icon', l: 'Show the icon', t: 'sw', d: true, when: c => !isIcon(c) || !c.image },
     { k: 'show_name', l: 'Show the name', t: 'sw', d: true },
   ],
   gridFor: c => ({ columns: c.o.size === 'wide' ? 12 : 6, rows: 3 }),

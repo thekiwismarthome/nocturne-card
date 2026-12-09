@@ -1,4 +1,4 @@
-# Nocturne Card
+# Nocturne Tile & Pill Card
 
 [![Open your Home Assistant instance and open this repository in HACS.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=thekiwismarthome&repository=nocturne-card&category=plugin)
 [![GitHub release](https://img.shields.io/github/v/release/thekiwismarthome/nocturne-card)](https://github.com/thekiwismarthome/nocturne-card/releases)
@@ -15,7 +15,7 @@ It is designed for the Nocturne glass themes, but it falls back to your theme's 
 ### With HACS (easiest)
 
 1. Click the button at the top of this page, or in HACS open **⋮ → Custom repositories**, paste `https://github.com/thekiwismarthome/nocturne-card` and choose the type **Dashboard**.
-2. Search for **Nocturne Card** and open it.
+2. Search for **Nocturne Tile & Pill Card** and open it.
 3. Press **Download**, then reload the page (**Ctrl+Shift+R**).
 
 HACS adds the dashboard resource for you.
@@ -28,7 +28,7 @@ HACS adds the dashboard resource for you.
 
 ## Add a card
 
-In the dashboard editor choose **Add card → Nocturne Card**. Pick the **Card kind** first, then the entity. Or use YAML:
+In the dashboard editor choose **Add card → Nocturne Tile & Pill Card**. Pick the **Card kind** first, then the entity. Or use YAML:
 
 ```yaml
 type: custom:nocturne-card
@@ -88,8 +88,9 @@ entities:
 | `image_opacity` | 0 to 100. |
 | `image_fit` | `cover`, `contain` or `width` (uses `image_width`, in %). |
 | `image_position` | `center`, `right-bottom`, `left-bottom`, `right-top`, `top`. |
-| `image_blur` | Blur in px. |
+| `image_blur` | Blur in px, 0 to 24, in half pixel steps. |
 | `image_fade` | Darken the image so the text stays readable. |
+| `show_icon` | `false` takes the icon off the card, for example to leave only your image. Its space stays, so nothing else moves. The card's own tap and hold actions still work. Not on the weather, clock, camera or menu cards; on the climate card only the compact style, on the media card only the classic style, and on the person card only with the icon avatar. |
 | `transparent` | `true` removes the card's glass (fill, shadow, shine and blur), so only what is on it shows. Not on the camera, the person photo layout or the full media player. |
 | `corners` | Corner roundness, 0 to 50. See [Corners](#corners). |
 

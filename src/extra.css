@@ -236,7 +236,7 @@ ha-icon { display: inline-flex; }
 .tile.ctr.chm .tgw { margin: -6px -6px 0 0; } .tile.ctr.chm .tgw .pchip { font-size: 11px; padding: 2px 6px; gap: 2px; } .tile.ctr.chm .tgw .pchip ha-icon { --mdc-icon-size: 11px; }
 
 .nc.ico { position: relative; width: 100%; padding: 5px; box-sizing: border-box; overflow: hidden; container-type: inline-size; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; text-align: center; }
-.nc.ico > * { position: relative; z-index: 1; }
+.nc.ico > :where(:not(.imglayer)) { position: relative; z-index: 1; } /* the picture layer keeps its own place, or it shrinks to nothing */
 .nc.ico .disc { width: 60cqw; height: 60cqw; max-width: 130px; max-height: 130px; display: grid; place-items: center; pointer-events: none; }
 .nc.ico.noname .disc { width: 70cqw; height: 70cqw; }
 .nc.ico .disc .ic { width: 92%; height: 92%; }
@@ -429,3 +429,8 @@ ha-icon { display: inline-flex; }
 .an-light .mit, .an-light .mlb, .an-light .mind { --md: .18s; --me: ease-out; transition-delay: 0ms; }
 .an-light .mfab ha-icon, .an-light .mscrim { transition: none; }
 .an-off *, .mr.noanim * { transition: none !important; animation: none !important; }
+
+/* show_icon: false. The space stays, so nothing else on the card moves. A ring that shows progress stays too */
+.noicon .ic, .noicon .imgcell, .noicon .hd .disc, .noicon .pav { visibility: hidden; }
+.noicon .ic.ring { visibility: visible; background: none; box-shadow: none; pointer-events: none; }
+.noicon .ic.ring::before, .noicon .ic.ring > ha-icon { visibility: hidden; }

@@ -1,5 +1,5 @@
 /* ============================================================
-   Nocturne Card: one Home Assistant card for every Nocturne tile.
+   Nocturne Tile & Pill Card: one Home Assistant card for every Nocturne tile.
    Pick a kind (light, climate, media, weather ...), pick an entity of that
    kind, set the options. Styled by the nocturne_glass themes, and still
    looks fine on any other theme.
@@ -28,7 +28,7 @@ function imgLayer(c, src = c.o.image) {
   if (!src) return '';
   const o = c.o, url = c.hass && c.hass.hassUrl && String(src).startsWith('/') ? c.hass.hassUrl(src) : src;
   const size = o.image_fit === 'cover' ? 'cover' : o.image_fit === 'contain' ? 'contain' : `${o.image_width}% auto`;
-  return `<div class="imglayer ${o.image_fade ? 'fade' : ''}" style="background-image:url('${esc(url)}');background-size:${size};background-position:${POS[o.image_position] || 'center'};opacity:${o.image_opacity / 100};filter:blur(${o.image_blur}px)${o.image_blur ? ';transform:scale(1.15)' : ''}"></div>`;
+  return `<div class="imglayer ${o.image_fade ? 'fade' : ''}" style="background-image:url('${esc(url)}');background-size:${size};background-position:${POS[o.image_position] || 'center'};opacity:${o.image_opacity / 100};filter:blur(${o.image_blur}px)${o.image_blur > 0 ? `;transform:scale(${(1 + Math.min(0.15, o.image_blur * 0.02)).toFixed(3)})` : ''}"></div>`;
 }
 const IMG_DEFAULTS = { image: '', image_opacity: 100, image_fit: 'width', image_width: 80, image_position: 'center', image_blur: 0, image_fade: false };
 const IMG_OPTS = [
@@ -37,7 +37,7 @@ const IMG_OPTS = [
   { k: 'image_fit', l: 'Image size', t: 'seg', o: [['cover', 'Cover'], ['contain', 'Contain'], ['width', 'Width %']], g: 'image' },
   { k: 'image_width', l: 'Image width', t: 'range', min: 20, max: 100, u: '%', g: 'image' },
   { k: 'image_position', l: 'Image position', t: 'seg', o: [['center', 'Centre'], ['right-bottom', 'Bottom right'], ['left-bottom', 'Bottom left'], ['right-top', 'Top right'], ['top', 'Top']], g: 'image' },
-  { k: 'image_blur', l: 'Image blur', t: 'range', min: 0, max: 24, u: 'px', g: 'image' },
+  { k: 'image_blur', l: 'Image blur', t: 'range', min: 0, max: 24, step: 0.5, u: 'px', g: 'image' },
   { k: 'image_fade', l: 'Darken image for readable text', t: 'sw', g: 'image' },
 ];
 
@@ -174,10 +174,16 @@ const BIG_OPTS = [
   { k: 'icon_scale', l: 'Large icon size, % of the tile', t: 'range', min: 30, max: 120, u: '%', d: 70, when: isBig },
   { k: 'icon_transparency', l: 'Large icon transparency (0 = solid)', t: 'range', min: 0, max: 90, u: '%', d: 30, when: isBig },
 ];
-const bigOpts = def => def.big ? BIG_OPTS.map(o => ({ ...o, when: c => isSmall(c) && def.big(c) && (c.show_icon !== false || isIcon(c)) && (!o.when || o.when(c)) })) : [];
+const bigOpts = def => def.big ? BIG_OPTS.map(o => ({ ...o, when: c => isSmall(c) && def.big(c) && !iconHidden(def, c) && (!o.when || o.when(c)) })) : [];
 /* the same tiles can hide their name, in any layout */
 const NAME_OPT = { k: 'show_name', l: 'Show the name', t: 'sw', d: true };
 const nameOpt = def => def.big && !(def.opts || []).some(o => o.k === 'show_name') ? [{ ...NAME_OPT, when: def.big }] : [];
+/* show_icon: false takes the icon off the card, for instance to leave only a background image. These kinds draw none */
+const NO_ICON_SWITCH = ['weather', 'clock', 'camera', 'menu'];
+const ICON_SWITCH = { k: 'show_icon', l: 'Show the icon', t: 'sw', d: true };
+/* is the icon switched off, on a card where the switch is on offer? */
+const iconHidden = (def, c) => c.show_icon === false && (def.opts || []).some(o => o.k === 'show_icon' && (!o.when || o.when(c)));
+const iconOpt = def => NO_ICON_SWITCH.includes(def.id) || (def.opts || []).some(o => o.k === 'show_icon') ? [] : [{ ...ICON_SWITCH, ...(def.iconSwitchIf ? { when: def.iconSwitchIf } : {}) }];
 /* transparent: true takes away the card's glass (its fill, shadow, shine and blur) and leaves what is on it */
 const TRANSPARENT = { k: 'transparent', l: 'Transparent background', t: 'sw', d: false };
 const canClear = (def, c) => !def.noClear && (!def.clearIf || def.clearIf(c));
@@ -187,7 +193,7 @@ function kind(def) {
   const pics = c => shown(c) && !(def.noBgImageIf && def.noBgImageIf(c));
   const drawn = c => own && pics(c) && !!c.image && !(def.imageIsIcon && def.imageIsIcon(c));
   const images = own ? IMG_OPTS.map(o => ({ ...o, when: o.k === 'image' ? pics : c => drawn(c) && (o.k !== 'image_width' || (c.image_fit || 'width') === 'width') })) : [];
-  def.opts = [...(def.opts || []), ...nameOpt(def), ...bigOpts(def),
+  def.opts = [...(def.opts || []), ...nameOpt(def), ...iconOpt(def), ...bigOpts(def),
     ...(def.square ? [{ ...SQUARE, when: c => def.square(c) && isSmall(c) }] : []),
     ...(def.noClear ? [] : [{ ...TRANSPARENT, when: c => canClear(def, c) }]),
     ...(def.noCorners ? [] : [{ ...CORNERS, when: c => shown(c) && (drawn(c) || !(canClear(def, c) && (c.transparent || (isIcon(c) && c.tile_bg === false)))) }]), ...images];
@@ -285,6 +291,7 @@ class NocturneCard extends HTMLElement {
     if (!this._bound) this._bind();
     if (this.k.big && this.k.big(this.o) && this.o.show_name === false) { const el = this.shadowRoot.querySelector('.nc,.bc'); if (el) el.classList.add('noname'); }
     if (this.o.transparent && canClear(this.k, this.o)) { const el = this.shadowRoot.querySelector('.nc,.bc,.lc'); if (el) el.classList.add('clear'); }
+    if (iconHidden(this.k, this.o)) { const el = this.shadowRoot.querySelector('.nc,.bc,.lc'); if (el) el.classList.add('noicon'); }
     this._bigIcon();
     if (this.k.after) this.k.after(this, this.shadowRoot);
     this._corners();
@@ -293,7 +300,7 @@ class NocturneCard extends HTMLElement {
 
   /* icon_style: large. The tile's own icon moves into a layer behind the text, so its tap action, colour and animation come with it */
   _bigIcon() {
-    const k = this.k, o = this.o; if (!k.big || o.icon_style !== 'large' || o.size === 'wide' || !k.big(o)) return;
+    const k = this.k, o = this.o; if (!k.big || o.icon_style !== 'large' || o.size === 'wide' || !k.big(o) || iconHidden(k, o)) return;
     const el = this.shadowRoot.querySelector('.nc,.bc'); if (!el) return;
     const ic = el.querySelector(':scope > .disc, :scope > .in .ic, :scope > .face .ic, :scope > .grid > .imgcell'); if (!ic) return;
     const inner = ic.classList.contains('disc') ? ic.querySelector('.ic') : ic, wrap = document.createElement('div');
